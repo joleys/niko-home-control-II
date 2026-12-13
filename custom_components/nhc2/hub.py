@@ -13,7 +13,7 @@ from homeassistant.const import CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry
 
-from .const import BRAND, DOMAIN
+from .const import BRAND, DOMAIN, CONF_PREFIX_LOCATION_IN_DEVICE_NAME
 
 
 class Nhc2Hub(NamedTuple):
@@ -21,6 +21,8 @@ class Nhc2Hub(NamedTuple):
 
     identifier: str
     device_id: str
+    # Prefix device names with their Niko location ("Keuken Licht" instead of "Licht").
+    prefix_location_in_device_name: bool = False
 
 
 @callback
@@ -45,4 +47,8 @@ def async_get_hub(hass: HomeAssistant, config_entry: ConfigEntry) -> Nhc2Hub:
         model='Connected controller',
     )
 
-    return Nhc2Hub(config_entry.data[CONF_USERNAME], controller.id)
+    return Nhc2Hub(
+        config_entry.data[CONF_USERNAME],
+        controller.id,
+        config_entry.options.get(CONF_PREFIX_LOCATION_IN_DEVICE_NAME, False),
+    )
