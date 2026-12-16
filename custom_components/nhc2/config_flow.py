@@ -12,6 +12,7 @@ from .const import (
     DEFAULT_USERNAME,
     DEFAULT_PORT,
     CONF_ENABLE_STATISTICS,
+    CONF_ENABLE_STREAMING,
     CONF_IMPORT_HISTORICAL_STATISTICS,
     CONF_HISTORICAL_STATISTICS_IMPORTED,
 )
@@ -223,11 +224,13 @@ class Nhc2OptionsFlowHandler(config_entries.OptionsFlow):
 
         # Get current option
         current_enable = self._config_entry.options.get(CONF_ENABLE_STATISTICS, False)
+        current_streaming = self._config_entry.options.get(CONF_ENABLE_STREAMING, False)
 
-        # Only show energy measurements toggle
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema({
                 vol.Optional(CONF_ENABLE_STATISTICS, default=current_enable): bool,
+                # FOR EVALUATION: opt-in, off by default
+                vol.Optional(CONF_ENABLE_STREAMING, default=current_streaming): bool,
             })
         )

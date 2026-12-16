@@ -130,9 +130,10 @@
     "step": {
       "init": {
         "title": "Statistieken Opties",
-        "description": "Configureer statistieken instellingen.\n\n**Statistieken inschakelen**: Schakel in of uit om gegevens op te halen. Wijzigingen worden onmiddellijk van kracht.",
+        "description": "Configureer statistieken instellingen.\n\n**Statistieken inschakelen**: Schakel in of uit om gegevens op te halen. Wijzigingen worden onmiddellijk van kracht.\n\n**Live streaming (experimenteel)**: Ontvang live vermogenswaarden van Elektriciteits-/Batterijmeetmodules via een stream-abonnement in plaats van Report Instant Usage. Ter evaluatie.",
         "data": {
-          "enable_statistics": "Statistieken inschakelen"
+          "enable_statistics": "Statistieken inschakelen",
+          "enable_streaming": "Live streaming van meetwaarden (experimenteel)"
         }
       }
     }

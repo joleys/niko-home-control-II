@@ -72,9 +72,10 @@
     "step": {
       "init": {
         "title": "Statistics Options",
-        "description": "Configure statistics settings.\n\n**Enable Statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.",
+        "description": "Configure statistics settings.\n\n**Enable Statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.\n\n**Live streaming (experimental)**: Receive live power values of Electricity/Battery Metering modules through a stream subscription instead of Report Instant Usage. For evaluation.",
         "data": {
-          "enable_statistics": "Enable statistics"
+          "enable_statistics": "Enable statistics",
+          "enable_streaming": "Live streaming of metering values (experimental)"
         }
       }
     }

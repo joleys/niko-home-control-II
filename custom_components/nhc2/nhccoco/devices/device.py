@@ -2,7 +2,8 @@ from ..const import DEVICE_DESCRIPTOR_UUID, DEVICE_DESCRIPTOR_TYPE, DEVICE_DESCR
     DEVICE_DESCRIPTOR_MODEL, DEVICE_DESCRIPTOR_IDENTIFIER, DEVICE_DESCRIPTOR_NAME, DEVICE_DESCRIPTOR_TRAITS, \
     DEVICE_DESCRIPTOR_PARAMETERS, DEVICE_DESCRIPTOR_PROPERTIES, DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS, \
     DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_DESCRIPTION, DEVICE_DESCRIPTOR_ONLINE, DEVICE_DESCRIPTOR_ONLINE_VALUE_TRUE, \
-    DEVICE_DESCRIPTOR_TECHNOLOGY_NIKOHOMECONTROL, PARAMETER_LOCATION_NAME, PARAMETER_MANUFACTURER
+    DEVICE_DESCRIPTOR_TECHNOLOGY_NIKOHOMECONTROL, PARAMETER_LOCATION_NAME, PARAMETER_MANUFACTURER, \
+    DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM, DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM_VALUE_TRUE
 from ...const import DOMAIN, BRAND
 from typing import Union
 import re
@@ -126,6 +127,16 @@ class CoCoDevice():
 
     def extract_property_definition(self, property_key: str) -> str | None:
         return self._property_definitions.get(property_key, None)
+
+    @property
+    def streamable_properties(self) -> list:
+        """Properties whose definition says they can be streamed (HasStream: "true")."""
+        return [
+            key for key, definition in self._property_definitions.items()
+            if isinstance(definition, dict) and str(
+                definition.get(DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM, '')
+            ).lower() == DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM_VALUE_TRUE
+        ]
 
     def extract_property_definition_description_choices(self, property_key: str) -> Union[list, None]:
         definition = self.extract_property_definition(property_key)
