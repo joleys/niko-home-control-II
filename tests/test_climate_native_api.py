@@ -19,7 +19,7 @@ OLD_ATTRS = {'_attr_' + name for name in OLD_PROPERTIES}
 
 
 def test_all_climate_entities_are_checked():
-    assert len(CLIMATE_FILES) == 5
+    assert len(CLIMATE_FILES) == 6
 
 
 @pytest.mark.parametrize('path', CLIMATE_FILES, ids=lambda p: p.stem)
