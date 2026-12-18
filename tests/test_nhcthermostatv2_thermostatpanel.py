@@ -130,3 +130,25 @@ def test_the_climate_entity_shows_humidity_only_when_reported():
 
     assert entity().current_humidity == 58.0
     assert entity(HumidityReporting='Disabled').current_humidity is None
+
+
+def test_the_climate_mode_follows_the_program_not_the_demand():
+    """Program Off with Demand Heating reported hvac_mode heat (#336); the mode now follows the program."""
+    from homeassistant.components.climate import HVACMode, HVACAction
+    from custom_components.nhc2.entities.nhcthermostatv2_thermostatpanel_climate import \
+        Nhc2Nhcthermostatv2ThermostatpanelClimateEntity as Entity
+
+    def entity(program):
+        data = payload()
+        data['Properties'] = [
+            {'Program': program} if 'Program' in prop else prop for prop in data['Properties']
+        ]
+        climate = Entity.__new__(Entity)  # skip __init__: it needs a hub
+        climate._device = CocoNhcthermostatv2Thermostatpanel(data)
+        return climate
+
+    assert entity('Off').hvac_mode == HVACMode.OFF
+    assert entity('Off').hvac_action == HVACAction.OFF
+    assert entity('Eco').hvac_mode == HVACMode.AUTO
+    assert entity('Eco').hvac_action == HVACAction.HEATING
+    assert entity('Prog1').hvac_mode == HVACMode.AUTO
