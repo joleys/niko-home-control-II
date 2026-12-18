@@ -17,9 +17,8 @@ SERVICE_SET_LIGHT_COLOR = 'set_light_color'
 ATTR_LIGHT_COLOR = 'light_color'
 
 CONF_ENABLE_STATISTICS = 'enable_statistics'
-# FOR EVALUATION: receive live clamp values through a stream subscription
+# FOR EVALUATION: read live clamp values from the controller's own streams
 CONF_ENABLE_STREAMING = 'enable_streaming'
-STREAM_ID_PREFIX = 'ha-nhc2-'
 CONF_IMPORT_HISTORICAL_STATISTICS = 'import_statistics'
 CONF_HISTORICAL_STATISTICS_IMPORTED = 'historical_statistics_imported'
 CONF_PREFIX_LOCATION_IN_DEVICE_NAME = 'prefix_location_in_device_name'

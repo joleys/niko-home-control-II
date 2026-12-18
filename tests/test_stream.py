@@ -1,18 +1,16 @@
 """Live property streaming (FOR EVALUATION).
 
-Covers the stream lease lifecycle in CocoStreamManager and how CoCo routes
-stream data into the existing device change path.
+Covers CocoStreamListener (reading the controller's own streams, never
+publishing) and how CoCo routes stream data into the existing device change path.
 """
 import json
 import time
 
-import pytest
 
 from custom_components.nhc2.nhccoco.coco import CoCo
 from custom_components.nhc2.nhccoco.devices.electricity_clamp_centralmeter import CocoElectricityClampCentralmeter
-from custom_components.nhc2.nhccoco.stream import CocoStreamManager
+from custom_components.nhc2.nhccoco.stream import CocoStreamListener
 
-STREAM_ID = 'ha-nhc2-test-entry'
 CLAMP_UUID = '64367fa8-7b66-4c4c-9a63-c7efcf8e3d78'
 NOW = 1_800_000_000
 
@@ -42,9 +40,20 @@ CLAMP_PAYLOAD = {
 }
 
 
-class FakePublishInfo:
-    def wait_for_publish(self, timeout=None):
-        return True
+STREAM_ID = CLAMP_UUID + '-EnergyData'
+CONTROL_TOPIC = 'stream/control/' + STREAM_ID
+DATA_TOPIC = 'stream/data/' + STREAM_ID
+
+# Retained subscription as the controller publishes it (copied from a real controller).
+CONTROLLER_SUB = json.dumps({
+    'stream_id': STREAM_ID, 'stream_type': 'STREAM_SUB', 'end_time': 0, 'pub_on_sub': False,
+    'devices': [{'device': CLAMP_UUID, 'property': p} for p in
+                ['ElectricalEnergy', 'ElectricalPower3', 'ElectricalPower2', 'ElectricalPower1', 'ElectricalPower']],
+})
+
+
+def data(prop, value, device=CLAMP_UUID):
+    return json.dumps({'device': device, 'property': prop, 'value': value, 'timestamp': NOW})
 
 
 class FakeClient:
@@ -58,168 +67,123 @@ class FakeClient:
 
     def publish(self, topic, payload=None, qos=0, retain=False):
         self.calls.append(('publish', topic, payload, retain))
-        return FakePublishInfo()
 
     def disconnect(self):
         """CoCo.__del__ calls this when a test gateway is garbage-collected."""
 
-    @property
-    def publishes(self):
-        return [call for call in self.calls if call[0] == 'publish']
+
+class Clock:
+    def __init__(self):
+        self.now = NOW
+
+    def __call__(self):
+        return self.now
 
 
-def make_manager(client, **kwargs):
-    return CocoStreamManager(client, STREAM_ID, clock=lambda: NOW, **kwargs)
+def make_listener(clock=None, on_stale=None):
+    listener = CocoStreamListener(FakeClient(), on_stale=on_stale, clock=clock or Clock())
+    listener.set_tracked_devices([CLAMP_UUID])
+    return listener
 
 
-def published_message(call):
-    return json.loads(call[2])
-
-
-def test_topics_live_at_the_broker_root_not_under_the_profile():
-    manager = make_manager(FakeClient())
-    assert manager.data_topic == 'stream/data/' + STREAM_ID
-    assert manager.control_topic == 'stream/control/' + STREAM_ID
-
-
-def test_nothing_is_published_until_there_are_targets():
+def test_listener_subscribes_to_all_stream_topics_and_never_publishes():
     client = FakeClient()
-    manager = make_manager(client)
-    manager.on_connected()
-    manager.stop()
+    listener = CocoStreamListener(client, watchdog_seconds=3600)
+    listener.on_connected()
+    listener.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
+    listener.stop()
 
-    assert client.calls == [('subscribe', 'stream/data/' + STREAM_ID)]
-
-
-def test_targets_are_subscribed_with_a_600_second_lease():
-    client = FakeClient()
-    manager = make_manager(client)
-    manager.on_connected()
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.stop()
-
-    sub = client.publishes[0]
-    assert sub[1] == 'stream/control/' + STREAM_ID
-    assert sub[3] is True, 'the control message must be retained'
-    assert published_message(sub) == {
-        'stream_id': STREAM_ID,
-        'stream_type': 'STREAM_SUB',
-        'end_time': NOW + 600,
-        'pub_on_sub': True,
-        'devices': [{'device': CLAMP_UUID, 'property': 'ElectricalPower'}],
-    }
+    assert client.calls == [('subscribe', 'stream/control/+'), ('subscribe', 'stream/data/+')]
 
 
-def test_the_data_topic_is_subscribed_before_the_lease_is_published():
-    """Data messages are not retained: listening late loses the publish-on-subscribe values."""
-    client = FakeClient()
-    manager = make_manager(client)
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.on_connected()
-    manager.stop()
+def test_controller_subscription_reveals_covered_properties():
+    listener = make_listener()
+    listener.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
 
-    assert client.calls[0] == ('subscribe', 'stream/data/' + STREAM_ID)
-    assert published_message(client.calls[1])['stream_type'] == 'STREAM_SUB'
+    assert listener.covered_properties(CLAMP_UUID) == [
+        'ElectricalEnergy', 'ElectricalPower', 'ElectricalPower1', 'ElectricalPower2', 'ElectricalPower3']
 
 
-def test_an_unchanged_target_list_is_not_published_again():
-    client = FakeClient()
-    manager = make_manager(client)
-    manager.on_connected()
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.stop()
+def test_data_for_tracked_devices_is_returned_and_others_ignored():
+    listener = make_listener()
 
-    subs = [c for c in client.publishes if c[2] and published_message(c)['stream_type'] == 'STREAM_SUB']
-    assert len(subs) == 1
+    assert listener.handle_message(DATA_TOPIC, data('ElectricalPower3', '32.000000')) == [
+        (CLAMP_UUID, 'ElectricalPower3', '32.000000')]
+    assert listener.handle_message('stream/data/other', data('ElectricalPower', '1', device='p1-meter')) == []
+    assert listener.handle_message(DATA_TOPIC, b'') == []
+    assert listener.handle_message(DATA_TOPIC, b'not json') == []
 
 
-def test_a_reconnect_publishes_a_fresh_lease():
-    client = FakeClient()
-    clock = {'now': NOW}
-    manager = CocoStreamManager(client, STREAM_ID, clock=lambda: clock['now'])
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.on_connected()
-    manager.on_disconnected()
-    clock['now'] += 1000
-    manager.on_connected()
-    manager.stop()
+def test_a_device_is_streamed_only_while_covered_and_values_arrive():
+    clock = Clock()
+    listener = make_listener(clock)
+    assert not listener.is_streamed(CLAMP_UUID), 'no subscription seen yet'
 
-    end_times = [published_message(c)['end_time'] for c in client.publishes if c[2]
-                 and published_message(c)['stream_type'] == 'STREAM_SUB']
-    assert end_times == [NOW + 600, NOW + 1000 + 600]
+    listener.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
+    assert listener.is_streamed(CLAMP_UUID), 'grace period right after the subscription is seen'
 
+    clock.now += 179
+    listener.handle_message(DATA_TOPIC, data('ElectricalPower', '300'))
+    clock.now += 179
+    assert listener.is_streamed(CLAMP_UUID)
 
-def test_the_lease_is_renewed_before_it_expires():
-    client = FakeClient()
-    manager = CocoStreamManager(client, STREAM_ID, lease_seconds=1, renew_seconds=0.05)
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.on_connected()
-    time.sleep(0.3)
-    manager.stop()
-
-    subs = [c for c in client.publishes if c[2] and published_message(c)['stream_type'] == 'STREAM_SUB']
-    assert len(subs) >= 3
+    clock.now += 2
+    assert not listener.is_streamed(CLAMP_UUID), 'silent for more than 180 s'
 
 
-def test_no_renewal_while_disconnected():
-    client = FakeClient()
-    manager = CocoStreamManager(client, STREAM_ID, lease_seconds=1, renew_seconds=0.05)
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.on_connected()
-    manager.on_disconnected()
-    count = len(client.publishes)
-    time.sleep(0.2)
-    manager.stop()
-
-    assert len(client.publishes) == count
+def test_an_unsubscribed_or_cleared_stream_no_longer_covers_the_device():
+    for payload in [json.dumps({'stream_id': STREAM_ID, 'stream_type': 'STREAM_UNSUB'}), b'']:
+        listener = make_listener()
+        listener.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
+        listener.handle_message(CONTROL_TOPIC, payload)
+        assert not listener.is_streamed(CLAMP_UUID)
 
 
-def test_the_renewal_interval_must_be_shorter_than_the_lease():
-    with pytest.raises(ValueError):
-        CocoStreamManager(FakeClient(), STREAM_ID, lease_seconds=300, renew_seconds=300)
+def test_an_expired_subscription_does_not_count():
+    listener = make_listener()
+    expired = json.loads(CONTROLLER_SUB)
+    expired['end_time'] = NOW - 1
+    listener.handle_message(CONTROL_TOPIC, json.dumps(expired))
+
+    assert not listener.is_streamed(CLAMP_UUID)
 
 
-def test_stop_unsubscribes_and_clears_the_retained_control_message():
-    client = FakeClient()
-    manager = make_manager(client)
-    manager.on_connected()
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.stop()
+def test_a_silent_stream_is_reported_stale_once_and_again_after_recovery():
+    clock = Clock()
+    listener = make_listener(clock)
+    listener.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
 
-    unsub, clear = client.publishes[-2:]
-    assert published_message(unsub) == {'stream_id': STREAM_ID, 'stream_type': 'STREAM_UNSUB'}
-    assert unsub[3] is True
-    assert clear[1:] == ('stream/control/' + STREAM_ID, '', True)
+    assert listener.check_stale() == []
+    clock.now += 181
+    assert listener.check_stale() == [CLAMP_UUID]
+    assert listener.check_stale() == [], 'reported only once'
 
-
-def test_stop_without_a_subscription_publishes_nothing():
-    client = FakeClient()
-    manager = make_manager(client)
-    manager.on_connected()
-    manager.stop()
-
-    assert client.publishes == []
+    listener.handle_message(DATA_TOPIC, data('ElectricalPower', '300'))
+    assert listener.is_streamed(CLAMP_UUID)
+    clock.now += 181
+    assert listener.check_stale() == [CLAMP_UUID], 'reported again after values came back and stopped'
 
 
-def test_an_empty_target_list_withdraws_the_subscription():
-    client = FakeClient()
-    manager = make_manager(client)
-    manager.on_connected()
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.set_targets([])
-
-    assert published_message(client.publishes[-1])['stream_type'] == 'STREAM_UNSUB'
-    assert not manager.is_streamed(CLAMP_UUID)
-    manager.stop()
+def test_a_device_never_streamed_is_never_reported_stale():
+    clock = Clock()
+    listener = make_listener(clock)
+    clock.now += 1000
+    assert listener.check_stale() == []
 
 
-def test_data_messages_are_parsed_and_malformed_ones_skipped():
-    manager = make_manager(FakeClient())
-    single = {'device': CLAMP_UUID, 'property': 'ElectricalPower', 'value': '412', 'timestamp': NOW}
+def test_the_watchdog_calls_the_fallback():
+    stale = []
+    clock = Clock()
+    listener = CocoStreamListener(FakeClient(), on_stale=stale.append, clock=clock, watchdog_seconds=0.01)
+    listener.set_tracked_devices([CLAMP_UUID])
+    listener.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
+    clock.now += 181
+    listener.on_connected()
+    time.sleep(0.1)
+    listener.stop()
 
-    assert manager.handle_data(single) == [(CLAMP_UUID, 'ElectricalPower', '412')]
-    assert manager.handle_data([single, {'device': CLAMP_UUID}, 'junk']) == [(CLAMP_UUID, 'ElectricalPower', '412')]
+    assert stale == [CLAMP_UUID]
+    assert not listener._watchdog_thread.is_alive()
 
 
 def test_streamable_properties_come_from_has_stream():
@@ -228,119 +192,88 @@ def test_streamable_properties_come_from_has_stream():
         'ElectricalPower', 'ElectricalPower1', 'ElectricalPower2', 'ElectricalPower3']
 
 
-def make_gateway(client, clamp):
+def make_gateway(clamp, clock=None):
     """A CoCo with only the state the streaming paths use (no MQTT connection, no threads)."""
     gateway = CoCo.__new__(CoCo)
-    gateway._client = client
-    gateway._stream = make_manager(client)
+    gateway._client = FakeClient()
+    gateway._stream = CocoStreamListener(gateway._client, on_stale=gateway._on_stream_stale,
+                                         clock=clock or Clock())
     gateway._device_instances = {clamp.uuid: clamp}
     gateway._device_control_buffer = {}
+    gateway._device_control_buffer_size = 10
+    gateway._device_control_buffer_command_size = 10
+    gateway._device_control_buffer_command_count = 0
     return gateway
 
 
-def test_gateway_streams_every_streamable_clamp_property():
-    client = FakeClient()
-    gateway = make_gateway(client, CocoElectricityClampCentralmeter(CLAMP_PAYLOAD))
-    gateway._stream.on_connected()
-    gateway._update_stream_targets()
-    gateway._stream.stop()
+def test_stream_only_properties_exist_before_entity_discovery():
+    """ElectricalPower1-3 are HasStatus "false": without this their sensors would be skipped."""
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    assert not clamp.supports_electrical_power1
 
-    assert gateway.is_device_streamed(CLAMP_UUID)
-    devices = published_message(client.publishes[0])['devices']
-    assert {d['property'] for d in devices} == {
-        'ElectricalPower', 'ElectricalPower1', 'ElectricalPower2', 'ElectricalPower3'}
+    gateway = make_gateway(clamp)
+    gateway._stream.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
+    gateway._update_stream_targets()
+
+    assert clamp.supports_electrical_power1 and clamp.supports_electrical_power2 and clamp.supports_electrical_power3
+    assert clamp.has_property('ElectricalEnergy'), 'covered by the controller although not flagged HasStream'
+    assert clamp.electrical_power1 is None, 'unknown until the first stream value arrives'
+    assert clamp.electrical_power == 566.0, 'an existing value is kept'
 
 
 def test_stream_data_updates_the_device_and_notifies_its_entities():
     clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
-    gateway = make_gateway(FakeClient(), clamp)
+    gateway = make_gateway(clamp)
+    gateway._update_stream_targets()
     notified = []
-    clamp.after_change_callbacks.append(lambda: notified.append(clamp.electrical_power1))
+    clamp.after_change_callbacks.append(lambda: notified.append(clamp.electrical_power3))
 
-    gateway._process_stream_data(gateway._stream.data_topic, json.dumps(
-        {'device': CLAMP_UUID, 'property': 'ElectricalPower1', 'value': '123.5', 'timestamp': NOW}))
+    gateway._process_stream_message(DATA_TOPIC, data('ElectricalPower3', '32.000000'))
 
-    assert clamp.electrical_power1 == 123.5
-    assert notified == [123.5]
-
-
-def test_stream_data_for_unknown_devices_and_bad_json_is_ignored():
-    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
-    gateway = make_gateway(FakeClient(), clamp)
-
-    gateway._process_stream_data('stream/data/x', b'')
-    gateway._process_stream_data('stream/data/x', json.dumps(
-        {'device': 'someone-else', 'property': 'ElectricalPower', 'value': '1'}))
-
-    assert clamp.electrical_power == 566.0
+    assert clamp.electrical_power3 == 32.0
+    assert notified == [32.0]
 
 
 def test_a_streamed_clamp_does_not_enable_report_instant_usage():
     clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
-    gateway = make_gateway(FakeClient(), clamp)
+    gateway = make_gateway(clamp)
+    gateway._stream.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
     gateway._update_stream_targets()
 
     clamp.enable_report_instant_usage(gateway)
 
     assert gateway._device_control_buffer == {}
-    gateway._stream.stop()
 
 
-def test_without_streaming_report_instant_usage_is_enabled_as_before():
+def test_a_clamp_without_controller_stream_still_enables_report_instant_usage():
     clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
-    gateway = make_gateway(FakeClient(), clamp)
-    gateway._stream = None
-    gateway._device_control_buffer_size = 10
-    gateway._device_control_buffer_command_size = 10
-    gateway._device_control_buffer_command_count = 0
+    gateway = make_gateway(clamp)
+    gateway._update_stream_targets()
 
     clamp.enable_report_instant_usage(gateway)
 
     assert gateway._device_control_buffer == {CLAMP_UUID: {'ReportInstantUsage': 'True'}}
 
 
-def test_nothing_is_published_after_stop():
-    """A renewal, reconnect or target change after unload must not re-arm the stream."""
-    client = FakeClient()
-    manager = make_manager(client)
-    manager.on_connected()
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.stop()
-    count = len(client.calls)
-
-    manager._publish_subscribe()  # what a renewal that already passed Event.wait() does
-    manager.on_connected()
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower1')])
-    manager.stop()
-
-    assert len(client.calls) == count
-
-
-def test_stop_waits_for_a_running_renewal_before_unsubscribing():
-    """The unsubscribe and the retained clear are always the last control messages."""
-    client = FakeClient()
-    manager = CocoStreamManager(client, STREAM_ID, lease_seconds=1, renew_seconds=0.001)
-    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
-    manager.on_connected()
-    time.sleep(0.05)
-    manager.stop()
-    time.sleep(0.05)
-
-    unsub, clear = client.publishes[-2:]
-    assert published_message(unsub)['stream_type'] == 'STREAM_UNSUB'
-    assert clear[2] == ''
-    assert not manager._renew_thread.is_alive()
-
-
-def test_stream_only_properties_exist_before_entity_discovery():
-    """ElectricalPower1-3 are HasStatus "false": without seeding, their sensors would be skipped."""
+def test_a_silent_stream_falls_back_to_report_instant_usage():
+    clock = Clock()
     clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
-    assert not clamp.supports_electrical_power1
-
-    gateway = make_gateway(FakeClient(), clamp)
+    gateway = make_gateway(clamp, clock)
+    gateway._stream.handle_message(CONTROL_TOPIC, CONTROLLER_SUB)
     gateway._update_stream_targets()
 
-    assert clamp.supports_electrical_power1 and clamp.supports_electrical_power2 and clamp.supports_electrical_power3
-    assert clamp.electrical_power1 is None, 'unknown until the first stream value arrives'
-    assert clamp.electrical_power == 566.0, 'an existing value is kept'
-    gateway._stream.stop()
+    clock.now += 181
+    for uuid in gateway._stream.check_stale():
+        gateway._on_stream_stale(uuid)
+
+    assert gateway._device_control_buffer == {CLAMP_UUID: {'ReportInstantUsage': 'True'}}
+
+
+def test_without_streaming_report_instant_usage_is_enabled_as_before():
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    gateway = make_gateway(clamp)
+    gateway._stream = None
+
+    clamp.enable_report_instant_usage(gateway)
+
+    assert gateway._device_control_buffer == {CLAMP_UUID: {'ReportInstantUsage': 'True'}}

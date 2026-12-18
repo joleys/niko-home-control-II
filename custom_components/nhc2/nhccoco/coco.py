@@ -4,7 +4,7 @@ import threading
 
 from time import sleep
 from .mqtt import NHCMQTTClient
-from .stream import CocoStreamManager
+from .stream import CocoStreamListener
 
 from .devices.accesscontrol_action import CocoAccesscontrolAction
 from .devices.airco_hvac import CocoAircoHvac
@@ -88,7 +88,7 @@ sem = threading.Semaphore()
 
 
 class CoCo:
-    def __init__(self, address, username, password, port=8884, stream_id=None):
+    def __init__(self, address, username, password, port=8884, listen_to_streams=False):
         # The device control buffer fields
         self._keep_thread_running = True
         self._device_control_buffer = {}
@@ -113,9 +113,10 @@ class CoCo:
         # named once instead of on every devices.list.
         self._unsupported_classnames = set()
 
-        # FOR EVALUATION: when a stream id is given, live values of streamable metering
-        # properties are received through a stream subscription instead of ReportInstantUsage.
-        self._stream = CocoStreamManager(self._client, stream_id) if stream_id else None
+        # FOR EVALUATION: read live clamp values from the controller's own streams instead
+        # of relying on ReportInstantUsage. We only listen; we never publish on stream/control.
+        self._stream = CocoStreamListener(self._client, on_stale=self._on_stream_stale) \
+            if listen_to_streams else None
 
     @property
     def entries_initialized(self):
@@ -133,9 +134,9 @@ class CoCo:
         def _on_message(client, userdata, message):
             topic = message.topic
 
-            # Live stream data (stream/data/<stream_id>), see stream.py
-            if self._stream is not None and topic == self._stream.data_topic:
-                self._process_stream_data(topic, message.payload)
+            # Controller-owned streams (stream/control/+ and stream/data/+), see stream.py
+            if self._stream is not None and CocoStreamListener.handles(topic):
+                self._process_stream_message(topic, message.payload)
                 return
 
             response = json.loads(message.payload)
@@ -229,9 +230,8 @@ class CoCo:
                 client.subscribe(self._profile_creation_id + MQTT_TOPIC_SUFFIX_EVT, qos=1)
                 client.subscribe(self._profile_creation_id + MQTT_TOPIC_SUFFIX_SYS_EVT, qos=1)
 
-                # Subscribe to our stream data topic and (re)publish the stream lease.
-                # On the first connect the device list is not known yet; the lease is
-                # then published as soon as the devices.list response is processed.
+                # Listen to the controller's streams. Subscribed before asking the devices
+                # list, so the retained stream subscriptions are known when entities are made.
                 if self._stream is not None:
                     self._stream.on_connected()
 
@@ -264,8 +264,6 @@ class CoCo:
 
         def _on_disconnect(client, userdata, rc):
             _LOGGER.warning('Disconnected from MQTT broker')
-            if self._stream is not None:
-                self._stream.on_disconnected()
             for device in self._device_instances.values():
                 device.set_disconnected()
 
@@ -279,7 +277,6 @@ class CoCo:
 
     def disconnect(self):
         self._keep_thread_running = False
-        # Withdraw the stream subscription while the connection is still up.
         if getattr(self, '_stream', None) is not None:
             self._stream.stop()
         if hasattr(self, '_device_control_buffer_thread') and self._device_control_buffer_thread.is_alive():
@@ -295,41 +292,41 @@ class CoCo:
         return self._stream is not None
 
     def is_device_streamed(self, uuid) -> bool:
-        """True when this device's live values arrive through our stream subscription."""
+        """True while the controller streams this device and its values keep arriving."""
         return self._stream is not None and self._stream.is_streamed(uuid)
 
     def _update_stream_targets(self):
-        """Select the device/property pairs to stream.
+        """Tell the listener which devices to act on, and prepare their stream-only properties.
 
-        For evaluation only the Electricity and Battery Metering modules (clamps) are
-        streamed; every property they flag with HasStream: "true" is included. Other
-        metering devices (Energy Home, smart plugs, inverters) keep ReportInstantUsage.
+        For evaluation only the Electricity and Battery Metering modules (clamps) are read
+        from the streams. Other metering devices (Energy Home, smart plugs, inverters) keep
+        ReportInstantUsage.
         """
         if self._stream is None:
             return
-        pairs = []
-        for device in self.get_device_instances(CocoElectricityClampCentralmeter):
-            for prop in device.streamable_properties:
-                # Stream-only properties (e.g. ElectricalPower1-3 have HasStatus "false") are
-                # not in Properties until the first stream value arrives. Entity discovery runs
-                # right after this and checks Properties, and stream updates do not trigger a
-                # new discovery, so register them now; they read as unknown until data arrives.
+        clamps = self.get_device_instances(CocoElectricityClampCentralmeter)
+        for device in clamps:
+            # Stream-only properties (e.g. ElectricalPower1-3 have HasStatus "false") are not in
+            # Properties until the first stream value arrives. Entity discovery runs right after
+            # this and checks Properties, and stream updates do not trigger a new discovery, so
+            # register them now; they read as unknown until data arrives. Take both the HasStream
+            # flags and what the controller's subscription actually covers: they do not always
+            # match (the controller also streams ElectricalEnergy, which is not flagged).
+            for prop in set(device.streamable_properties) | set(self._stream.covered_properties(device.uuid)):
                 device.ensure_property(prop)
-                pairs.append((device.uuid, prop))
-        self._stream.set_targets(pairs)
+        self._stream.set_tracked_devices(device.uuid for device in clamps)
 
-    def _process_stream_data(self, topic, raw_payload):
-        try:
-            payload = json.loads(raw_payload)
-        except ValueError:
-            _LOGGER.debug(f'Ignoring non-JSON stream message on {topic}: {raw_payload}')
-            return
+    def _on_stream_stale(self, uuid):
+        """Called by the listener (watchdog thread) when a streamed device goes silent."""
+        device = self._device_instances.get(uuid)
+        if device is not None and hasattr(device, 'enable_report_instant_usage'):
+            # is_device_streamed() is now False, so this really sends ReportInstantUsage=True.
+            device.enable_report_instant_usage(self)
 
-        for uuid, prop, value in self._stream.handle_data(payload):
+    def _process_stream_message(self, topic, raw_payload):
+        for uuid, prop, value in self._stream.handle_message(topic, raw_payload):
             device = self._device_instances.get(uuid)
             if device is None:
-                # The stream id is shared by design; only act on devices we know.
-                _LOGGER.debug(f'Stream data for unknown device {uuid} ignored')
                 continue
             try:
                 # Feed the value through the normal change path, so entities need no changes.
