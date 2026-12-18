@@ -27,6 +27,8 @@ from .const import (
     KEY_RELOAD_SNAPSHOT,
     BRAND,
     CONF_ENABLE_STATISTICS,
+    CONF_ENABLE_STREAMING,
+    STREAM_ID_PREFIX,
 )
 from .nhccoco.helpers import extract_versions
 from .nhccoco.const import MQTT_RC_CODES
@@ -195,7 +197,10 @@ async def async_setup_entry(hass, entry):
         address=entry.data[CONF_HOST],
         username=entry.data[CONF_USERNAME],
         password=entry.data[CONF_PASSWORD],
-        port=entry.data[CONF_PORT] if CONF_PORT in entry.data else 8884
+        port=entry.data[CONF_PORT] if CONF_PORT in entry.data else 8884,
+        # FOR EVALUATION: the stream id must be unique to this config entry, because a
+        # stream id is shared by every client on the controller that uses it.
+        stream_id=STREAM_ID_PREFIX + entry.entry_id if entry.options.get(CONF_ENABLE_STREAMING, False) else None
     )
 
     async def on_hass_stop(event):

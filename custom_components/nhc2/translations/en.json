@@ -130,10 +130,11 @@
     "step": {
       "init": {
         "title": "Statistics Options",
-        "description": "Configure statistics settings.\n\n**Enable statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.\n\n**Prefix device names with location**: Name devices \"Keuken Licht\" instead of \"Licht\". Names that already mention their location are left alone. Existing entity ids do not change.",
+        "description": "Configure statistics settings.\n\n**Enable statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.\n\n**Prefix device names with location**: Name devices \"Keuken Licht\" instead of \"Licht\". Names that already mention their location are left alone. Existing entity ids do not change.\n\n**Live streaming (experimental)**: Receive live power values of Electricity/Battery Metering modules through a stream subscription instead of Report Instant Usage. For evaluation.",
         "data": {
           "enable_statistics": "Enable statistics",
-          "prefix_location_in_device_name": "Prefix device names with their Niko location"
+          "prefix_location_in_device_name": "Prefix device names with their Niko location",
+          "enable_streaming": "Live streaming of metering values (experimental)"
         }
       }
     }

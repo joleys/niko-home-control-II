@@ -261,3 +261,18 @@ PROPERTY_VOLUME_ALIGNED_VALUE_TRUE = 'True'
 
 GARAGE_DOOR_STATUS_OPENING = 'Opening'
 GARAGE_DOOR_STATUS_CLOSING = 'Closing'
+
+# Live property streaming (Motiv/NHC "Streaming live property values" API).
+# Stream topics live at the root of the broker, NOT under the profile prefix
+# (e.g. 'hobby/'), as observed on a real controller.
+MQTT_TOPIC_STREAM_CONTROL = 'stream/control/'
+MQTT_TOPIC_STREAM_DATA = 'stream/data/'
+STREAM_TYPE_SUBSCRIBE = 'STREAM_SUB'
+STREAM_TYPE_UNSUBSCRIBE = 'STREAM_UNSUB'
+# Lease length (end_time = now + this) and renewal interval, in seconds.
+# Renewing at half the lease leaves one full missed renewal as safety margin,
+# while an unclean shutdown frees the measuring channel within 10 minutes.
+STREAM_LEASE_SECONDS = 600
+STREAM_RENEW_SECONDS = 300
+DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM = 'HasStream'
+DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM_VALUE_TRUE = 'true'

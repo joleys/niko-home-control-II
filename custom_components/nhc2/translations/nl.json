@@ -130,10 +130,11 @@
     "step": {
       "init": {
         "title": "Statistieken Opties",
-        "description": "Configureer statistieken instellingen.\n\n**Statistieken inschakelen**: Schakel in of uit om gegevens op te halen. Wijzigingen worden onmiddellijk van kracht.\n\n**Locatie in toestelnaam**: Noem toestellen \"Keuken Licht\" in plaats van \"Licht\". Namen die hun locatie al bevatten blijven ongewijzigd. Bestaande entity ids veranderen niet.",
+        "description": "Configureer statistieken instellingen.\n\n**Statistieken inschakelen**: Schakel in of uit om gegevens op te halen. Wijzigingen worden onmiddellijk van kracht.\n\n**Locatie in toestelnaam**: Noem toestellen \"Keuken Licht\" in plaats van \"Licht\". Namen die hun locatie al bevatten blijven ongewijzigd. Bestaande entity ids veranderen niet.\n\n**Live streaming (experimenteel)**: Ontvang live vermogenswaarden van Elektriciteits-/Batterijmeetmodules via een stream-abonnement in plaats van Report Instant Usage. Ter evaluatie.",
         "data": {
           "enable_statistics": "Statistieken inschakelen",
-          "prefix_location_in_device_name": "Toestelnamen laten voorafgaan door hun Niko-locatie"
+          "prefix_location_in_device_name": "Toestelnamen laten voorafgaan door hun Niko-locatie",
+          "enable_streaming": "Live streaming van meetwaarden (experimenteel)"
         }
       }
     }
