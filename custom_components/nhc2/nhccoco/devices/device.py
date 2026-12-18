@@ -107,7 +107,7 @@ class CoCoDevice():
         if not prefix_location or not location:
             return self.name
 
-        if location.casefold() in (self.name or '').casefold():
+        if re.search(rf'(?<!\w){re.escape(location.casefold())}(?!\w)', (self.name or '').casefold()):
             return self.name
 
         return f'{location} {self.name}'
