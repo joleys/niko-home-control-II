@@ -128,6 +128,10 @@ class CoCoDevice():
     def extract_property_definition(self, property_key: str) -> str | None:
         return self._property_definitions.get(property_key, None)
 
+    def ensure_property(self, property_key: str) -> None:
+        """Make a property known (empty value) so entity discovery sees it before its first value."""
+        self._properties.setdefault(property_key, '')
+
     @property
     def streamable_properties(self) -> list:
         """Properties whose definition says they can be streamed (HasStream: "true")."""

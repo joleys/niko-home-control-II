@@ -297,3 +297,50 @@ def test_without_streaming_report_instant_usage_is_enabled_as_before():
     clamp.enable_report_instant_usage(gateway)
 
     assert gateway._device_control_buffer == {CLAMP_UUID: {'ReportInstantUsage': 'True'}}
+
+
+def test_nothing_is_published_after_stop():
+    """A renewal, reconnect or target change after unload must not re-arm the stream."""
+    client = FakeClient()
+    manager = make_manager(client)
+    manager.on_connected()
+    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
+    manager.stop()
+    count = len(client.calls)
+
+    manager._publish_subscribe()  # what a renewal that already passed Event.wait() does
+    manager.on_connected()
+    manager.set_targets([(CLAMP_UUID, 'ElectricalPower1')])
+    manager.stop()
+
+    assert len(client.calls) == count
+
+
+def test_stop_waits_for_a_running_renewal_before_unsubscribing():
+    """The unsubscribe and the retained clear are always the last control messages."""
+    client = FakeClient()
+    manager = CocoStreamManager(client, STREAM_ID, lease_seconds=1, renew_seconds=0.001)
+    manager.set_targets([(CLAMP_UUID, 'ElectricalPower')])
+    manager.on_connected()
+    time.sleep(0.05)
+    manager.stop()
+    time.sleep(0.05)
+
+    unsub, clear = client.publishes[-2:]
+    assert published_message(unsub)['stream_type'] == 'STREAM_UNSUB'
+    assert clear[2] == ''
+    assert not manager._renew_thread.is_alive()
+
+
+def test_stream_only_properties_exist_before_entity_discovery():
+    """ElectricalPower1-3 are HasStatus "false": without seeding, their sensors would be skipped."""
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    assert not clamp.supports_electrical_power1
+
+    gateway = make_gateway(FakeClient(), clamp)
+    gateway._update_stream_targets()
+
+    assert clamp.supports_electrical_power1 and clamp.supports_electrical_power2 and clamp.supports_electrical_power3
+    assert clamp.electrical_power1 is None, 'unknown until the first stream value arrives'
+    assert clamp.electrical_power == 566.0, 'an existing value is kept'
+    gateway._stream.stop()

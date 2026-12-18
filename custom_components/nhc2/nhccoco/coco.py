@@ -310,6 +310,11 @@ class CoCo:
         pairs = []
         for device in self.get_device_instances(CocoElectricityClampCentralmeter):
             for prop in device.streamable_properties:
+                # Stream-only properties (e.g. ElectricalPower1-3 have HasStatus "false") are
+                # not in Properties until the first stream value arrives. Entity discovery runs
+                # right after this and checks Properties, and stream updates do not trigger a
+                # new discovery, so register them now; they read as unknown until data arrives.
+                device.ensure_property(prop)
                 pairs.append((device.uuid, prop))
         self._stream.set_targets(pairs)
 

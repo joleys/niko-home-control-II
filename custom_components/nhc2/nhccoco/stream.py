@@ -54,6 +54,11 @@ class CocoStreamManager:
         self._clock = clock
 
         self._lock = threading.Lock()
+        # Serializes every publish on the control topic with shutdown, so no STREAM_SUB
+        # can leave after stop() has unsubscribed and cleared the retained message.
+        # Lock order: _publish_lock before _lock.
+        self._publish_lock = threading.Lock()
+        self._stopped = False
         # Sorted list of (device uuid, property) pairs we want streamed.
         self._targets = []
         self._connected = False
@@ -100,6 +105,9 @@ class CocoStreamManager:
 
     def on_connected(self) -> None:
         """Call from the MQTT on_connect callback (also after every reconnect)."""
+        with self._lock:
+            if self._stopped:
+                return
         # Listen before subscribing, otherwise the publish-on-subscribe values are lost.
         self._client.subscribe(self.data_topic, qos=1)
         with self._lock:
@@ -139,25 +147,36 @@ class CocoStreamManager:
         return updates
 
     def stop(self) -> None:
-        """Stop renewing and withdraw our subscription from the controller."""
+        """Stop renewing and withdraw our subscription from the controller.
+
+        Safe against a renewal that is already running: the publish lock makes it either
+        finish before the unsubscribe or see the stopped flag and publish nothing.
+        """
         self._stop_event.set()
-        with self._lock:
-            was_subscribed = self._subscribed
-            connected = self._connected
-            self._subscribed = False
+        with self._publish_lock:
+            with self._lock:
+                if self._stopped:
+                    return
+                self._stopped = True
+                was_subscribed = self._subscribed
+                connected = self._connected
+                self._subscribed = False
 
-        if not was_subscribed or not connected:
+            if was_subscribed and connected:
+                _LOGGER.debug('Stream %s: unsubscribing', self._stream_id)
+                self._publish_and_wait(self.control_topic, json.dumps({
+                    'stream_id': self._stream_id,
+                    'stream_type': STREAM_TYPE_UNSUBSCRIBE,
+                }), retain=True)
+                # Clear the retained control message, otherwise the broker redelivers our
+                # last message to the controller after it reconnects.
+                self._publish_and_wait(self.control_topic, '', retain=True)
             # If we are not connected the lease simply runs out within STREAM_LEASE_SECONDS.
-            return
 
-        _LOGGER.debug('Stream %s: unsubscribing', self._stream_id)
-        self._publish_and_wait(self.control_topic, json.dumps({
-            'stream_id': self._stream_id,
-            'stream_type': STREAM_TYPE_UNSUBSCRIBE,
-        }), retain=True)
-        # Clear the retained control message, otherwise the broker redelivers our
-        # last message to the controller after it reconnects.
-        self._publish_and_wait(self.control_topic, '', retain=True)
+        # Drain the renewal worker (it can only be waiting on the event at this point).
+        renew_thread = self._renew_thread
+        if renew_thread is not None and renew_thread is not threading.current_thread():
+            renew_thread.join(timeout=_PUBLISH_TIMEOUT_SECONDS)
 
     def _publish_current_state(self) -> None:
         with self._lock:
@@ -167,12 +186,15 @@ class CocoStreamManager:
             self._publish_subscribe()
         elif subscribed:
             # Nothing left to stream (e.g. devices removed): withdraw the subscription.
-            self._client.publish(self.control_topic, json.dumps({
-                'stream_id': self._stream_id,
-                'stream_type': STREAM_TYPE_UNSUBSCRIBE,
-            }), qos=1, retain=True)
-            with self._lock:
-                self._subscribed = False
+            with self._publish_lock:
+                with self._lock:
+                    if self._stopped:
+                        return
+                    self._subscribed = False
+                self._client.publish(self.control_topic, json.dumps({
+                    'stream_id': self._stream_id,
+                    'stream_type': STREAM_TYPE_UNSUBSCRIBE,
+                }), qos=1, retain=True)
 
     def _build_subscribe_message(self) -> dict:
         with self._lock:
@@ -190,14 +212,20 @@ class CocoStreamManager:
         }
 
     def _publish_subscribe(self) -> None:
-        message = self._build_subscribe_message()
-        _LOGGER.debug('Stream %s: subscribing until %s for %s pair(s)',
-                      self._stream_id, message['end_time'], len(message['devices']))
-        self._client.publish(self.control_topic, json.dumps(message), qos=1, retain=True)
-        with self._lock:
-            self._subscribed = True
+        with self._publish_lock:
+            with self._lock:
+                if self._stopped:
+                    # stop() already unsubscribed: never re-arm the stream afterwards.
+                    return
+                self._subscribed = True
+            message = self._build_subscribe_message()
+            _LOGGER.debug('Stream %s: subscribing until %s for %s pair(s)',
+                          self._stream_id, message['end_time'], len(message['devices']))
+            self._client.publish(self.control_topic, json.dumps(message), qos=1, retain=True)
 
     def _ensure_renew_thread(self) -> None:
+        if self._stop_event.is_set():
+            return
         if self._renew_thread is not None and self._renew_thread.is_alive():
             return
         self._renew_thread = threading.Thread(
