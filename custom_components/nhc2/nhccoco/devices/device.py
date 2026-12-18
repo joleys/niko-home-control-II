@@ -96,6 +96,22 @@ class CoCoDevice():
 
         return None
 
+    def device_name(self, prefix_location: bool = False) -> str:
+        """Name for the device registry, optionally prefixed with the Niko location.
+
+        Many installations reuse names like "Licht" or "Spots" in every room, which
+        gives device names and entity ids that can't be told apart. The location is
+        only added when the name doesn't already mention it ("Licht Inkom" stays as is).
+        """
+        location = (self.suggested_area or '').strip()
+        if not prefix_location or not location:
+            return self.name
+
+        if re.search(rf'(?<!\w){re.escape(location.casefold())}(?!\w)', (self.name or '').casefold()):
+            return self.name
+
+        return f'{location} {self.name}'
+
     @property
     def manufacturer(self) -> str:
         if self.has_parameter(PARAMETER_MANUFACTURER):
@@ -193,7 +209,7 @@ class CoCoDevice():
             'identifiers': {
                 (DOMAIN, self.uuid)
             },
-            'name': self.name,
+            'name': self.device_name(getattr(hub, 'prefix_location_in_device_name', False)),
             'manufacturer': manufacturer,
             'model': str.title(f'{self.model} ({self.type})'),
             'via_device_id': hub.device_id,

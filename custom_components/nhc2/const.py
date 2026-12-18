@@ -18,6 +18,7 @@ ATTR_LIGHT_COLOR = 'light_color'
 CONF_ENABLE_STATISTICS = 'enable_statistics'
 CONF_IMPORT_HISTORICAL_STATISTICS = 'import_statistics'
 CONF_HISTORICAL_STATISTICS_IMPORTED = 'historical_statistics_imported'
+CONF_PREFIX_LOCATION_IN_DEVICE_NAME = 'prefix_location_in_device_name'
 
 # Properties starting with these prefixes will have their measurements retrieved from REST API
 MEASUREMENT_PROPERTIES_FILTER = ['ElectricalEnergy', 'WaterVolume', 'GasVolume', 'GasCost', 'WaterCost']

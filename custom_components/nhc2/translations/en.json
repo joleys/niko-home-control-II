@@ -130,9 +130,10 @@
     "step": {
       "init": {
         "title": "Statistics Options",
-        "description": "Configure statistics settings.\n\n**Enable statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.",
+        "description": "Configure statistics settings.\n\n**Enable statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.\n\n**Prefix device names with location**: Name devices \"Keuken Licht\" instead of \"Licht\". Names that already mention their location are left alone. Existing entity ids do not change.",
         "data": {
-          "enable_statistics": "Enable statistics"
+          "enable_statistics": "Enable statistics",
+          "prefix_location_in_device_name": "Prefix device names with their Niko location"
         }
       }
     }
