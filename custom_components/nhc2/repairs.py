@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from .const import DEFAULT_USERNAME, DEFAULT_PORT
 from .nhccoco.coco_login_validation import CoCoLoginValidation
 from.hobbytoken import HobbyToken
+from .entry_reload import update_data_and_reload
 
 import logging
 
@@ -41,8 +42,7 @@ class NotAuthorisedRepairFlow(RepairsFlow):
                     _LOGGER.error("Authentication failed: %d", check)
                     errors["base"] = ("login_check_fail_%d" % check)
                 else:
-                    self.hass.config_entries.async_update_entry(config_entry, data=data)
-                    await self.hass.config_entries.async_reload(config_entry.entry_id)
+                    update_data_and_reload(self.hass, config_entry, data)
                     return self.async_create_entry(title="", data={})
 
         return self.async_show_form(
@@ -78,8 +78,7 @@ class MigrateToTokenAuthRepairFlow(RepairsFlow):
                     _LOGGER.error("Authentication failed: %d", check)
                     errors["base"] = ("login_check_fail_%d" % check)
                 else:
-                    self.hass.config_entries.async_update_entry(config_entry, data=data)
-                    await self.hass.config_entries.async_reload(config_entry.entry_id)
+                    update_data_and_reload(self.hass, config_entry, data)
                     return self.async_create_entry(title="", data={})
 
         return self.async_show_form(

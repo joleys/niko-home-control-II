@@ -7,6 +7,7 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.const import CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT
 from .nhccoco.coco_login_validation import CoCoLoginValidation
 from.hobbytoken import HobbyToken
+from .entry_reload import update_data_and_reload
 from .const import (
     DOMAIN,
     DEFAULT_USERNAME,
@@ -177,10 +178,11 @@ class Nhc2FlowHandler(config_entries.ConfigFlow):
                 if check > 0:
                     errors["base"] = ("login_check_fail_%d" % check)
                 else:
-                    return self.async_update_reload_and_abort(
-                        self._get_reconfigure_entry(),
-                        data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]},
+                    entry = self._get_reconfigure_entry()
+                    update_data_and_reload(
+                        self.hass, entry, {**entry.data, CONF_PASSWORD: user_input[CONF_PASSWORD]}
                     )
+                    return self.async_abort(reason="reconfigure_successful")
 
         if config_entry.data[CONF_USERNAME] == DEFAULT_USERNAME:
             return self.async_show_form(
