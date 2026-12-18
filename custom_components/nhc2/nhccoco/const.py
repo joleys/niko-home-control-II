@@ -261,3 +261,17 @@ PROPERTY_VOLUME_ALIGNED_VALUE_TRUE = 'True'
 
 GARAGE_DOOR_STATUS_OPENING = 'Opening'
 GARAGE_DOOR_STATUS_CLOSING = 'Closing'
+
+# Live property streaming (Motiv/NHC "Streaming live property values" API).
+# Stream topics live at the root of the broker, NOT under the profile prefix
+# (e.g. 'hobby/'), as observed on a real controller.
+MQTT_TOPIC_STREAM_CONTROL = 'stream/control/'
+MQTT_TOPIC_STREAM_DATA = 'stream/data/'
+STREAM_TYPE_SUBSCRIBE = 'STREAM_SUB'
+# A streamed device whose values stop for this long falls back to ReportInstantUsage.
+# Clamp power values arrive every few seconds while the controller streams them.
+STREAM_STALE_SECONDS = 180
+# How often the fallback watchdog checks for silent devices.
+STREAM_WATCHDOG_SECONDS = 60
+DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM = 'HasStream'
+DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM_VALUE_TRUE = 'true'

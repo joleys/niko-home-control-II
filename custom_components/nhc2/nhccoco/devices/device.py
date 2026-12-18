@@ -2,7 +2,8 @@ from ..const import DEVICE_DESCRIPTOR_UUID, DEVICE_DESCRIPTOR_TYPE, DEVICE_DESCR
     DEVICE_DESCRIPTOR_MODEL, DEVICE_DESCRIPTOR_IDENTIFIER, DEVICE_DESCRIPTOR_NAME, DEVICE_DESCRIPTOR_TRAITS, \
     DEVICE_DESCRIPTOR_PARAMETERS, DEVICE_DESCRIPTOR_PROPERTIES, DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS, \
     DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_DESCRIPTION, DEVICE_DESCRIPTOR_ONLINE, DEVICE_DESCRIPTOR_ONLINE_VALUE_TRUE, \
-    DEVICE_DESCRIPTOR_TECHNOLOGY_NIKOHOMECONTROL, PARAMETER_LOCATION_NAME, PARAMETER_MANUFACTURER
+    DEVICE_DESCRIPTOR_TECHNOLOGY_NIKOHOMECONTROL, PARAMETER_LOCATION_NAME, PARAMETER_MANUFACTURER, \
+    DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM, DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM_VALUE_TRUE
 from ...const import DOMAIN, BRAND
 from typing import Union
 import re
@@ -96,6 +97,22 @@ class CoCoDevice():
 
         return None
 
+    def device_name(self, prefix_location: bool = False) -> str:
+        """Name for the device registry, optionally prefixed with the Niko location.
+
+        Many installations reuse names like "Licht" or "Spots" in every room, which
+        gives device names and entity ids that can't be told apart. The location is
+        only added when the name doesn't already mention it ("Licht Inkom" stays as is).
+        """
+        location = (self.suggested_area or '').strip()
+        if not prefix_location or not location:
+            return self.name
+
+        if re.search(rf'(?<!\w){re.escape(location.casefold())}(?!\w)', (self.name or '').casefold()):
+            return self.name
+
+        return f'{location} {self.name}'
+
     @property
     def manufacturer(self) -> str:
         if self.has_parameter(PARAMETER_MANUFACTURER):
@@ -126,6 +143,20 @@ class CoCoDevice():
 
     def extract_property_definition(self, property_key: str) -> str | None:
         return self._property_definitions.get(property_key, None)
+
+    def ensure_property(self, property_key: str) -> None:
+        """Make a property known (empty value) so entity discovery sees it before its first value."""
+        self._properties.setdefault(property_key, '')
+
+    @property
+    def streamable_properties(self) -> list:
+        """Properties whose definition says they can be streamed (HasStream: "true")."""
+        return [
+            key for key, definition in self._property_definitions.items()
+            if isinstance(definition, dict) and str(
+                definition.get(DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM, '')
+            ).lower() == DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM_VALUE_TRUE
+        ]
 
     def extract_property_definition_description_choices(self, property_key: str) -> Union[list, None]:
         definition = self.extract_property_definition(property_key)
@@ -193,7 +224,7 @@ class CoCoDevice():
             'identifiers': {
                 (DOMAIN, self.uuid)
             },
-            'name': self.name,
+            'name': self.device_name(getattr(hub, 'prefix_location_in_device_name', False)),
             'manufacturer': manufacturer,
             'model': str.title(f'{self.model} ({self.type})'),
             'via_device_id': hub.device_id,

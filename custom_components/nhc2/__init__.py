@@ -24,8 +24,10 @@ from .const import (
     KEY_STATISTICS_TIMER_CANCEL,
     KEY_MEASUREMENTS_CLIENT,
     KEY_STATISTICS_COORDINATOR,
+    KEY_RELOAD_SNAPSHOT,
     BRAND,
     CONF_ENABLE_STATISTICS,
+    CONF_ENABLE_STREAMING,
 )
 from .nhccoco.helpers import extract_versions
 from .nhccoco.const import MQTT_RC_CODES
@@ -34,6 +36,7 @@ from .nhccoco.measurements_client import MeasurementsClient
 from .statistics_coordinator import StatisticsCoordinator
 from .hobbytoken import HobbyToken
 from .hub import async_controller_identifiers
+from .entry_reload import reload_relevant
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -193,7 +196,9 @@ async def async_setup_entry(hass, entry):
         address=entry.data[CONF_HOST],
         username=entry.data[CONF_USERNAME],
         password=entry.data[CONF_PASSWORD],
-        port=entry.data[CONF_PORT] if CONF_PORT in entry.data else 8884
+        port=entry.data[CONF_PORT] if CONF_PORT in entry.data else 8884,
+        # FOR EVALUATION: read live clamp values from the controller's own streams
+        listen_to_streams=entry.options.get(CONF_ENABLE_STREAMING, False)
     )
 
     async def on_hass_stop(event):
@@ -338,7 +343,9 @@ async def async_setup_entry(hass, entry):
     else:
         _LOGGER.debug("Periodic statistics updates disabled")
     
-    # Listen for options updates
+    # Listen for options updates; remember what this setup used so internal
+    # bookkeeping writes don't trigger a reload
+    hass.data.setdefault(KEY_RELOAD_SNAPSHOT, {})[entry.entry_id] = reload_relevant(entry)
     entry.async_on_unload(entry.add_update_listener(async_options_updated))
     
     # Register service for manual statistics import
@@ -366,8 +373,16 @@ async def async_setup_entry(hass, entry):
 
 
 async def async_options_updated(hass: HomeAssistant, entry: ConfigEntry):
-    """Handle options update."""
-    # Reload the integration to apply new options
+    """Reload the entry when its data or user-facing options changed.
+
+    This listener is the only place that reloads the entry after an update: flows
+    and repairs only update it (see entry_reload.py). Options the integration
+    writes for itself, like the historical-import flag, need no reload.
+    """
+    if hass.data.get(KEY_RELOAD_SNAPSHOT, {}).get(entry.entry_id) == reload_relevant(entry):
+        _LOGGER.debug("Only internal options changed, not reloading")
+        return
+
     await hass.config_entries.async_reload(entry.entry_id)
 
 

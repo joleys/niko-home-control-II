@@ -46,12 +46,13 @@ class Nhc2ThermostatHvacClimateEntity(NHCBaseEntity, ClimateEntity):
 
     @property
     def hvac_mode(self):
-        if self._device.is_demand_heating:
-            return HVACMode.HEAT
-        if self._device.is_demand_cooling:
-            return HVACMode.COOL
-        if self._device.is_demand_none:
+        # The mode follows the program: Off is off, every other program runs automatically.
+        # Whether the room is heating or cooling right now is hvac_action (from Demand).
+        if self._device.program is None:
+            return None
+        if self._device.program == PROPERTY_PROGRAM_VALUE_OFF:
             return HVACMode.OFF
+        return HVACMode.AUTO
 
     @property
     def hvac_action(self):
