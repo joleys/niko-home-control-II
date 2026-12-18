@@ -268,11 +268,10 @@ GARAGE_DOOR_STATUS_CLOSING = 'Closing'
 MQTT_TOPIC_STREAM_CONTROL = 'stream/control/'
 MQTT_TOPIC_STREAM_DATA = 'stream/data/'
 STREAM_TYPE_SUBSCRIBE = 'STREAM_SUB'
-STREAM_TYPE_UNSUBSCRIBE = 'STREAM_UNSUB'
-# Lease length (end_time = now + this) and renewal interval, in seconds.
-# Renewing at half the lease leaves one full missed renewal as safety margin,
-# while an unclean shutdown frees the measuring channel within 10 minutes.
-STREAM_LEASE_SECONDS = 600
-STREAM_RENEW_SECONDS = 300
+# A streamed device whose values stop for this long falls back to ReportInstantUsage.
+# Clamp power values arrive every few seconds while the controller streams them.
+STREAM_STALE_SECONDS = 180
+# How often the fallback watchdog checks for silent devices.
+STREAM_WATCHDOG_SECONDS = 60
 DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM = 'HasStream'
 DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM_VALUE_TRUE = 'true'
