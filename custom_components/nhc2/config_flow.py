@@ -15,6 +15,7 @@ from .const import (
     CONF_ENABLE_STREAMING,
     CONF_IMPORT_HISTORICAL_STATISTICS,
     CONF_HISTORICAL_STATISTICS_IMPORTED,
+    CONF_PREFIX_LOCATION_IN_DEVICE_NAME,
 )
 
 import logging
@@ -222,14 +223,16 @@ class Nhc2OptionsFlowHandler(config_entries.OptionsFlow):
             # Merge user input with preserved options
             return self.async_create_entry(title="", data={**preserved_options, **user_input})
 
-        # Get current option
+        # Get current options
         current_enable = self._config_entry.options.get(CONF_ENABLE_STATISTICS, False)
+        current_prefix = self._config_entry.options.get(CONF_PREFIX_LOCATION_IN_DEVICE_NAME, False)
         current_streaming = self._config_entry.options.get(CONF_ENABLE_STREAMING, False)
 
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema({
                 vol.Optional(CONF_ENABLE_STATISTICS, default=current_enable): bool,
+                vol.Optional(CONF_PREFIX_LOCATION_IN_DEVICE_NAME, default=current_prefix): bool,
                 # FOR EVALUATION: opt-in, off by default
                 vol.Optional(CONF_ENABLE_STREAMING, default=current_streaming): bool,
             })
