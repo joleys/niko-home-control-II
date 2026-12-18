@@ -118,6 +118,12 @@ class CocoNhcthermostatv2Thermostatpanel(CoCoDevice):
 
     def set_overrule_active(self, gateway, active: bool):
         if active:
+            # Unlike the touch switch thermostat, the v2 does not go back to the stored overrule
+            # setpoint when only OverruleActive is switched on (#336): it keeps the program setpoint.
+            # So send the stored overrule setpoint and time along, as set_temperature does.
+            if self.overrule_setpoint is not None:
+                gateway.add_device_control(self.uuid, PROPERTY_OVERRULE_SETPOINT, str(self.overrule_setpoint))
+            gateway.add_device_control(self.uuid, PROPERTY_OVERRULE_TIME, str(self.overrule_time or 240))
             gateway.add_device_control(
                 self.uuid,
                 PROPERTY_OVERRULE_ACTIVE,

@@ -292,7 +292,8 @@ This is exposed as a climate entity.
 
 ### NHC Thermostat (v2)
 
-This is exposed as a climate entity.
+This is exposed as a climate entity. When humidity reporting is enabled, the climate entity also shows the
+measured humidity.
 
 __Remark:__ this is untested as I don't own a device of this type.
 

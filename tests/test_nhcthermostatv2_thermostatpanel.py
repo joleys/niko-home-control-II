@@ -102,3 +102,31 @@ def test_controls():
         (UUID, 'OverruleActive', 'True'),
         (UUID, 'OverruleActive', 'False'),
     ]
+
+
+def test_switching_overrule_on_sends_the_stored_overrule_setpoint_and_time():
+    """Switching only OverruleActive on keeps the program setpoint on the v2 (#336)."""
+    device = CocoNhcthermostatv2Thermostatpanel(payload())
+    gateway = FakeGateway()
+
+    device.set_overrule_active(gateway, True)
+
+    assert gateway.controls == [
+        (UUID, 'OverruleSetpoint', '19.0'),
+        (UUID, 'OverruleTime', '120'),
+        (UUID, 'OverruleActive', 'True'),
+    ]
+
+
+def test_the_climate_entity_shows_humidity_only_when_reported():
+    from custom_components.nhc2.entities.nhcthermostatv2_thermostatpanel_climate import \
+        Nhc2Nhcthermostatv2ThermostatpanelClimateEntity as Entity
+
+    def entity(**parameters):
+        climate = Entity.__new__(Entity)  # skip __init__: it needs a hub
+        climate._device = CocoNhcthermostatv2Thermostatpanel(payload(**parameters))
+        climate._supports_humidity = climate._device.supports_humidity
+        return climate
+
+    assert entity().current_humidity == 58.0
+    assert entity(HumidityReporting='Disabled').current_humidity is None

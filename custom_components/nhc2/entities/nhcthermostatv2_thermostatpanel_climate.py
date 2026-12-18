@@ -36,6 +36,8 @@ class Nhc2Nhcthermostatv2ThermostatpanelClimateEntity(NHCBaseEntity, ClimateEnti
             HVACMode.HEAT_COOL,
             HVACMode.OFF,
         ]
+        # The thermostat measures humidity itself; show it in the thermostat dialog when reported.
+        self._supports_humidity = self._device.supports_humidity
 
     @property
     def current_temperature(self) -> float:
@@ -44,6 +46,10 @@ class Nhc2Nhcthermostatv2ThermostatpanelClimateEntity(NHCBaseEntity, ClimateEnti
     @property
     def target_temperature(self) -> float:
         return self._device.setpoint_temperature
+
+    @property
+    def current_humidity(self) -> float | None:
+        return self._device.humidity if self._supports_humidity else None
 
     @property
     def hvac_mode(self):
