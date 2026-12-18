@@ -290,6 +290,22 @@ This is exposed as a climate entity.
 * **EcoSave Switch**, marks if the EcoSave mode is active. When active the program keeps going but limits the
   temperature range to the value configured.
 
+### NHC Thermostat (v2)
+
+This is exposed as a climate entity.
+
+__Remark:__ this is untested as I don't own a device of this type.
+
+#### Entities
+
+* **Setpoint Temperature Sensor**, the desired setpoint in the current program.
+* **Overrule Active Switch**, marks if the overrule-time will be used instead of setpoint as defined in program mode.
+* **Overrule Setpoint Temperature Sensor**, the current overruled setpoint temperature.
+* **Overrule Time Duration Sensor**, duration of the overrule period in minutes.
+* **Ambient Temperature Sensor**, (only if reporting is enabled)
+* **Humidity Sensor**, (only if reporting is enabled)
+* **HeatIndex Temperature Sensor**, (only if reporting is enabled)
+
 ### NHC Thermo switch
 
 __Remark:__ this is untested as I don't own a device of this type.

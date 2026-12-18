@@ -40,6 +40,7 @@ from .entities.thermostat_hvac_ecosave import Nhc2ThermostatHvacEcoSaveEntity
 from .entities.thermostat_hvac_overrule_active import Nhc2ThermostatHvacOverruleActiveEntity
 from .entities.thermostat_thermostat_ecosave import Nhc2ThermostatThermostatEcoSaveEntity
 from .entities.thermostat_thermostat_overrule_active import Nhc2ThermostatThermostatOverruleActiveEntity
+from .entities.nhcthermostatv2_thermostatpanel_overrule_active import Nhc2Nhcthermostatv2ThermostatpanelOverruleActiveEntity
 from .entities.virtual_hvac_ecosave import Nhc2VirtualHvacEcoSaveEntity
 from .entities.virtual_hvac_overrule_active import Nhc2VirtualHvacOverruleActiveEntity
 from .nhccoco.devices.accesscontrol_action import CocoAccesscontrolAction
@@ -67,6 +68,7 @@ from .nhccoco.devices.switched_fan_action import CocoSwitchedFanAction
 from .nhccoco.devices.switched_generic_action import CocoSwitchedGenericAction
 from .nhccoco.devices.thermostat_hvac import CocoThermostatHvac
 from .nhccoco.devices.thermostat_thermostat import CocoThermostatThermostat
+from .nhccoco.devices.nhcthermostatv2_thermostatpanel import CocoNhcthermostatv2Thermostatpanel
 from .nhccoco.devices.touchswitch_hvac import CocoTouchswitchHvac
 from .nhccoco.devices.virtual_hvac import CocoVirtualHvac
 from .nhccoco.devices.virtual_thermostat import CocoVirtualThermostat
@@ -156,6 +158,15 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
         for device_instance in device_instances:
             entities.append(Nhc2ThermostatThermostatEcoSaveEntity(device_instance, hub, gateway))
             entities.append(Nhc2ThermostatThermostatOverruleActiveEntity(device_instance, hub, gateway))
+
+        async_add_entities(entities)
+
+    device_instances = gateway.get_device_instances(CocoNhcthermostatv2Thermostatpanel)
+    _LOGGER.info('→ Found %s NHC Thermostat (v2)', len(device_instances))
+    if len(device_instances) > 0:
+        entities = []
+        for device_instance in device_instances:
+            entities.append(Nhc2Nhcthermostatv2ThermostatpanelOverruleActiveEntity(device_instance, hub, gateway))
 
         async_add_entities(entities)
 

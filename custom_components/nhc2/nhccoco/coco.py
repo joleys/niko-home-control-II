@@ -44,6 +44,7 @@ from .devices.light_action import CocoLightAction
 from .devices.myvaillant_domestichotwaterunit import CocoMyvaillantDomestichotwaterunit
 from .devices.myvaillant_hvac import CocoMyvaillantHvac
 from .devices.naso_smartplug import CocoNasoSmartplug
+from .devices.nhcthermostatv2_thermostatpanel import CocoNhcthermostatv2Thermostatpanel
 from .devices.overallcomfort_action import CocoOverallcomfortAction
 from .devices.pir_action import CocoPirAction
 from .devices.peakmode_action import CocoPeakmodeAction

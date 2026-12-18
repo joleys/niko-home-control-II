@@ -72,6 +72,12 @@ from .entities.thermostat_thermostat_overrule_setpoint import Nhc2ThermostatTher
 from .entities.thermoswitchx_multisensor_ambient_temperature import Nhc2ThermoswitchxMultisensorAmbientTemperatureEntity
 from .entities.thermoswitchx_multisensor_heat_index import Nhc2ThermoswitchxMultisensorHeatIndexEntity
 from .entities.thermoswitchx_multisensor_humidity import Nhc2ThermoswitchxMultisensorHumidityEntity
+from .entities.nhcthermostatv2_thermostatpanel_setpoint_temperature import Nhc2Nhcthermostatv2ThermostatpanelSetpointTemperatureEntity
+from .entities.nhcthermostatv2_thermostatpanel_overrule_setpoint import Nhc2Nhcthermostatv2ThermostatpanelOverruleSetpointEntity
+from .entities.nhcthermostatv2_thermostatpanel_overrule_time import Nhc2Nhcthermostatv2ThermostatpanelOverruleTimeEntity
+from .entities.nhcthermostatv2_thermostatpanel_ambient_temperature import Nhc2Nhcthermostatv2ThermostatpanelAmbientTemperatureEntity
+from .entities.nhcthermostatv2_thermostatpanel_humidity import Nhc2Nhcthermostatv2ThermostatpanelHumidityEntity
+from .entities.nhcthermostatv2_thermostatpanel_heat_index import Nhc2Nhcthermostatv2ThermostatpanelHeatIndexEntity
 from .entities.velux_action_feedback import Nhc2VeluxActionFeedbackEntity
 from .entities.virtual_hvac_setpoint_temperature import Nhc2VirtualHvacSetpointTemperatureEntity
 from .entities.virtual_hvac_overrule_time import Nhc2VirtualHvacOverruleTimeEntity
@@ -104,6 +110,7 @@ from .nhccoco.devices.sunblind_action import CocoSunblindAction
 from .nhccoco.devices.thermostat_hvac import CocoThermostatHvac
 from .nhccoco.devices.thermostat_thermostat import CocoThermostatThermostat
 from .nhccoco.devices.thermoswitchx_multisensor import CocoThermoswitchxMultisensor
+from .nhccoco.devices.nhcthermostatv2_thermostatpanel import CocoNhcthermostatv2Thermostatpanel
 from .nhccoco.devices.touchswitch_hvac import CocoTouchswitchHvac
 from .nhccoco.devices.velux_action import CocoVeluxAction
 from .nhccoco.devices.venetianblind_action import CocoVenetianblindAction
@@ -207,6 +214,27 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
             entities.append(Nhc2ThermostatThermostatSetpointTemperatureEntity(device_instance, hub, gateway))
             entities.append(Nhc2ThermostatThermostatOverruleSetpointEntity(device_instance, hub, gateway))
             entities.append(Nhc2ThermostatThermostatOverruleTimeEntity(device_instance, hub, gateway))
+
+        async_add_entities(entities)
+
+    device_instances = gateway.get_device_instances(CocoNhcthermostatv2Thermostatpanel)
+    _LOGGER.info('→ Found %s NHC Thermostat (v2)', len(device_instances))
+    if len(device_instances) > 0:
+        entities = []
+        for device_instance in device_instances:
+            entities.append(Nhc2Nhcthermostatv2ThermostatpanelSetpointTemperatureEntity(device_instance, hub, gateway))
+            entities.append(Nhc2Nhcthermostatv2ThermostatpanelOverruleSetpointEntity(device_instance, hub, gateway))
+            entities.append(Nhc2Nhcthermostatv2ThermostatpanelOverruleTimeEntity(device_instance, hub, gateway))
+
+            if device_instance.supports_ambient_temperature:
+                entities.append(
+                    Nhc2Nhcthermostatv2ThermostatpanelAmbientTemperatureEntity(device_instance, hub, gateway))
+
+            if device_instance.supports_humidity:
+                entities.append(Nhc2Nhcthermostatv2ThermostatpanelHumidityEntity(device_instance, hub, gateway))
+
+            if device_instance.supports_heat_index:
+                entities.append(Nhc2Nhcthermostatv2ThermostatpanelHeatIndexEntity(device_instance, hub, gateway))
 
         async_add_entities(entities)
 
