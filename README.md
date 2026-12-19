@@ -62,6 +62,18 @@ Services → Niko Home Control II: Set brightness for light.
 
 This is exposed as a fan entity.
 
+### Renson Flux Fan
+
+This is exposed as a fan entity. The fan speeds are available as preset modes and as a speed percentage.
+
+#### Entities
+
+* **Air Quality Sensor**, (only if supported), the air quality.
+* **CO2 Sensor**, (only if supported), the CO2 level.
+* **Humidity Sensor**, (only if supported), the humidity level.
+* **Coupling Status Enum Sensor**, (only if supported), the connectivity status of the fan.
+* **Filter Status Binary Sensor**, (only if supported), on when the filter needs attention.
+
 ### NHC Motor Action
 
 This is exposed as a cover entity.
@@ -268,6 +280,9 @@ This is exposed as a climate entity.
 
 This is exposed as a climate entity.
 
+The HVAC mode follows the program: `off` when the program is Off, otherwise `auto`. Whether the room is heating or
+cooling right now is in the `hvac_action` attribute (`heating`, `cooling`, `idle` or `off`).
+
 #### Entities
 
 * **Setpoint Temperature Sensor**, the desired setpoint in the current program.
@@ -280,6 +295,9 @@ This is exposed as a climate entity.
 ### NHC Touch Switch Thermostat
 
 This is exposed as a climate entity.
+
+The HVAC mode follows the program: `off` when the program is Off, otherwise `auto`. Whether the room is heating or
+cooling right now is in the `hvac_action` attribute (`heating`, `cooling`, `idle` or `off`).
 
 #### Entities
 
@@ -294,6 +312,9 @@ This is exposed as a climate entity.
 
 This is exposed as a climate entity. When humidity reporting is enabled, the climate entity also shows the
 measured humidity.
+
+The HVAC mode follows the program: `off` when the program is Off, otherwise `auto`. Whether the room is heating or
+cooling right now is in the `hvac_action` attribute (`heating`, `cooling`, `idle` or `off`).
 
 __Remark:__ this is untested as I don't own a device of this type.
 
@@ -321,6 +342,9 @@ __Remark:__ this is untested as I don't own a device of this type.
 
 This is exposed as a climate entity.
 
+The HVAC mode follows the program: `off` when the program is Off, otherwise `auto`. Whether the room is heating or
+cooling right now is in the `hvac_action` attribute (`heating`, `cooling`, `idle` or `off`).
+
 __Remark:__ this is untested as I don't own a device of this type.
 
 #### Entities
@@ -346,7 +370,7 @@ This is exposed as switch.
   produced.
 * **Electrical Power 2 Sensor**, (only if supported), the realtime power usage in W. Positive means power consumed, negative is power
   produced.
-* **Electrical Power 2 Sensor**, (only if supported), the realtime power usage in W. Positive means power consumed, negative is power
+* **Electrical Power 3 Sensor**, (only if supported), the realtime power usage in W. Positive means power consumed, negative is power
   produced.
 * **Report Instant Usage Binary Sensor**, indicates if the Electrical Power is received. When disabled, it will
   automatically be enabled.
@@ -362,6 +386,9 @@ This is exposed as switch.
 * **Inverter Type Sensor**, (only if supported), Production, Hybrid or Battery
 
 __Remark:__ The totals are not available as they are not (yet) exposed by the API.
+
+__Remark:__ With the experimental [live streaming option](#options) enabled, the power sensors (including the
+per-phase sensors) are updated from the controller's own streams instead of Report Instant Usage.
 
 ### NHC Zigbee Smart plug
 
@@ -416,6 +443,11 @@ Leave the time unit at 'Hours'.
 
 At least two helpers are needed: one for the consumption total and one for the production total.
 These helpers can be used in the HA Energy Dashboard.
+
+### Gas Central Meter & Water Central Meter
+
+These devices are recognised, but they don't expose any live entities. Gas and water volumes can be imported as
+long-term statistics, see [Statistics Import](#statistics-import).
 
 ### Energy Home
 
@@ -656,6 +688,22 @@ Once this is done you can install the integration in Home Assistant:
 2. Add an integration, search for Niko Home Control II, and click on it
 3. Follow the wizard
 
+## Options
+
+After setup you can change some options: go to Settings → Devices & Services → Niko Home Control II and click
+Configure.
+
+* **Enable statistics**: periodically retrieve statistics, see [Statistics Import](#statistics-import).
+* **Prefix device names with their Niko location**: names devices after their Niko location, so "Licht" in location
+  "Keuken" becomes "Keuken Licht". Off by default. Names that already mention their location, devices without a
+  location and names you set yourself in Home Assistant are left alone. Existing entity ids don't change.
+* **Live streaming of metering values (experimental)**: reads the live power values of Electricity/Battery Metering
+  modules (clamps) from the controller's own streams instead of Report Instant Usage. The integration only listens to
+  these streams and never changes them. When a streamed clamp sends no values for 180 seconds, Report Instant Usage is
+  turned back on, with a warning in the log. Off by default; for evaluation.
+
+Changing an option reloads the integration.
+
 ## FAQ
 
 ### The integration is not working after power outage
@@ -679,6 +727,9 @@ This will only appear in the logs if you have set your log-level to `debug`.
 The Electricity Metering module (with clamp), Energy Home, NHC Zigbee Smart plug and Generic Zigbee Smart plug only
 report their power usage for 30 seconds when the "Report Instant Usage" is enabled. So as soon as it becomes disabled
 this integration re-enables it.
+
+With the experimental [live streaming option](#options) enabled, a clamp that is streamed keeps Report Instant Usage
+off. It is only re-enabled when the stream goes silent.
 
 ### I see "Class CocoXXX not found" in the log
 
@@ -715,7 +766,7 @@ mail: `niko-ha [at] verkoyen [dot] eu`.
 
 ## Statistics Import
 
-The integration can import measurement data (energy, gas, water) from devices as Home Assistant statistics. This allows you to track historical usage and view trends over time in the Energy Dashboard or History panel.
+The integration can import measurement data (energy, gas, water, and gas and water costs) from devices as Home Assistant statistics. This allows you to track historical usage and view trends over time in the Energy Dashboard or History panel.
 
 ### Setup
 
@@ -754,7 +805,7 @@ data:
 
 Use this service if you need to manually trigger a statistics update outside the automatic hourly schedule.
 
-**Note**: Statistics are only imported for devices with measurement properties (electrical energy, gas volume, water volume).
+**Note**: Statistics are only imported for devices with measurement properties (electrical energy, gas volume, water volume, gas cost, water cost).
 
 ## Development
 
