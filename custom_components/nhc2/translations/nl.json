@@ -129,7 +129,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Statistieken Opties",
+        "title": "Opties Integratie",
         "description": "Configureer statistieken instellingen.\n\n**Statistieken inschakelen**: Schakel in of uit om gegevens op te halen. Wijzigingen worden onmiddellijk van kracht.\n\n**Locatie in toestelnaam**: Noem toestellen \"Keuken Licht\" in plaats van \"Licht\". Namen die hun locatie al bevatten blijven ongewijzigd. Bestaande entity ids veranderen niet.\n\n**Live streaming (experimenteel)**: Lees live vermogenswaarden van Elektriciteits-/Batterijmeetmodules uit de eigen streams van de controller in plaats van Report Instant Usage. Valt terug op Report Instant Usage wanneer de stream stopt. Ter evaluatie.",
         "data": {
           "enable_statistics": "Statistieken inschakelen",
