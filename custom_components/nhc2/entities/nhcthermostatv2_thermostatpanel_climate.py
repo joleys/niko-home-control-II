@@ -21,10 +21,10 @@ class Nhc2Nhcthermostatv2ThermostatpanelClimateEntity(NHCBaseEntity, ClimateEnti
 
         min_value, max_value, step = self._device.overrule_setpoint_range
 
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
+        self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
         self._attr_precision = step
-        self._attr_target_temperature_high = max_value
-        self._attr_target_temperature_low = min_value
+        self._attr_native_target_temperature_high = max_value
+        self._attr_native_target_temperature_low = min_value
         self._attr_target_temperature_step = step
         self._attr_max_temp = max_value
         self._attr_min_temp = min_value
@@ -40,11 +40,11 @@ class Nhc2Nhcthermostatv2ThermostatpanelClimateEntity(NHCBaseEntity, ClimateEnti
         self._supports_humidity = self._device.supports_humidity
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         return self._device.ambient_temperature
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         return self._device.setpoint_temperature
 
     @property
