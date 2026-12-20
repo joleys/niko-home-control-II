@@ -278,6 +278,15 @@ STREAM_WATCHDOG_SECONDS = 60
 STREAM_OWN_ID_PREFIX = 'ha-'
 # How long a stream we start runs before the controller stops it by itself (end_time).
 STREAM_OWN_DURATION_SECONDS = 3600
+# How often our own streams are checked: started where needed, renewed well before end_time.
+STREAM_OWN_RENEW_SECONDS = 1800
+# Wait this long after (re)connecting before deciding which clamps need a stream of our own,
+# so every retained stream/control message of the controller has arrived.
+STREAM_AUTO_START_DELAY_SECONDS = 30
+STREAM_TYPE_UNSUBSCRIBE = 'STREAM_UNSUB'
+# Electricity and Battery Metering modules share six live measuring channels per controller,
+# streams and ReportInstantUsage together. A subscription past that is accepted but sends nothing.
+STREAM_MEASURING_CHANNELS = 6
 # No value within this time after starting a stream means the controller refused or ignored it.
 STREAM_START_TIMEOUT_SECONDS = 30
 DEVICE_DESCRIPTOR_PROPERTY_DEFINITIONS_HAS_STREAM = 'HasStream'
