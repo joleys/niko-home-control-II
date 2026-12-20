@@ -1,6 +1,8 @@
 import logging
 
 from .nhccoco.coco import CoCo
+from .entities.nhc_electricitymeter_sensor import Nhc2NhcElectricitymeterSensorEntity, METER_SENSORS
+from .nhccoco.devices.nhc_electricitymeter import CocoNhcElectricitymeter
 
 from .entities.accesscontrol_action_basicstate import Nhc2AccesscontrolActionBasicStateEntity
 from .entities.audiocontrol_action_speaker import Nhc2AudiocontrolActionSpeakerEntity
@@ -498,5 +500,18 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
         entities = []
         for device_instance in device_instances:
             entities.append(Nhc2GenericThermometerAmbientTemperatureEntity(device_instance, hub, gateway))
+
+        async_add_entities(entities)
+
+    # FOR EVALUATION: the digital meter's values only arrive on the controller's live stream,
+    # so its sensors only exist with the live streaming option on.
+    device_instances = gateway.get_device_instances(CocoNhcElectricitymeter) if gateway.streaming_enabled else []
+    _LOGGER.info('→ Found %s NHC Digital Electricity Meters (live streaming)', len(device_instances))
+    if len(device_instances) > 0:
+        entities = []
+        for device_instance in device_instances:
+            for property_key in METER_SENSORS:
+                if device_instance.supports(property_key):
+                    entities.append(Nhc2NhcElectricitymeterSensorEntity(device_instance, hub, gateway, property_key))
 
         async_add_entities(entities)

@@ -263,8 +263,8 @@ class CocoStreamListener:
                                 'may have refused it (MQTT 5 reports this as 0x87 Not authorized), or all six '
                                 'measuring channels of the controller are in use.', uuid, self._start_timeout_seconds)
             for uuid in self.check_stale():
-                _LOGGER.warning('No stream values for %s in %ss, falling back to ReportInstantUsage',
-                                uuid, self._stale_seconds)
+                _LOGGER.warning('No stream values for %s in %ss: clamps fall back to ReportInstantUsage, '
+                                'the digital meter goes unavailable', uuid, self._stale_seconds)
                 if self._on_stale is not None:
                     try:
                         self._on_stale(uuid)
