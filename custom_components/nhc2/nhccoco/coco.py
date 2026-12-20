@@ -115,9 +115,15 @@ class CoCo:
         self._unsupported_classnames = set()
 
         # FOR EVALUATION: read live clamp values from the controller's own streams instead
-        # of relying on ReportInstantUsage. We only listen; we never publish on stream/control.
+        # of relying on ReportInstantUsage. We only listen to the controller's streams; we only
+        # publish on stream/control under our own stream id, for clamps it does not stream.
         self._stream = CocoStreamListener(self._client, on_stale=self._on_stream_stale) \
             if listen_to_streams else None
+        # Starts and renews our own streams for clamps the controller does not stream.
+        self._stream_manager_thread = None
+        self._stream_manager_wakeup = threading.Event()
+        self._stream_manager_stop = threading.Event()
+        self._stream_channel_warned = set()
 
     @property
     def entries_initialized(self):
@@ -235,6 +241,7 @@ class CoCo:
                 # list, so the retained stream subscriptions are known when entities are made.
                 if self._stream is not None:
                     self._stream.on_connected()
+                    self._start_stream_manager()
 
                 # ask the system information
                 client.publish(
@@ -280,6 +287,10 @@ class CoCo:
         self._keep_thread_running = False
         if getattr(self, '_stream', None) is not None:
             self._stream.stop()
+        if getattr(self, '_stream_manager_stop', None) is not None:
+            # Our own streams are left to their end_time: they stop by themselves within the hour.
+            self._stream_manager_stop.set()
+            self._stream_manager_wakeup.set()
         if hasattr(self, '_device_control_buffer_thread') and self._device_control_buffer_thread.is_alive():
             self._device_control_buffer_thread.join(timeout=5)
         self._client.loop_stop()
@@ -316,6 +327,98 @@ class CoCo:
             for prop in set(device.streamable_properties) | set(self._stream.covered_properties(device.uuid)):
                 device.ensure_property(prop)
         self._stream.set_tracked_devices(device.uuid for device in clamps)
+
+    def start_stream(self, device) -> bool:
+        """Start (or renew) a live stream of our own for this device.
+
+        Uses its own stream id, so a controller stream is never changed, and an end_time,
+        so the controller stops it by itself when it is not renewed. Published retained,
+        as the API asks, so it is still known after a reconnect. The values come in through
+        the listener like those of any other stream. Returns False when nothing was sent.
+        """
+        if self._stream is None:
+            _LOGGER.warning('Live streaming is off: enable it in the integration options first')
+            return False
+        if self._stream.controller_covers(device.uuid):
+            _LOGGER.info('The controller already streams %s, not starting a stream of our own', device.uuid)
+            return False
+        properties = sorted(device.streamable_properties)
+        if not properties:
+            _LOGGER.warning('%s has no properties that can be streamed', device.uuid)
+            return False
+        topic, payload = self._stream.own_subscription(device.uuid, properties)
+        _LOGGER.info('Starting live stream %s for %s (%s)', topic, device.uuid, ', '.join(properties))
+        self._stream.expect_values(device.uuid)
+        self._client.publish(topic, payload, qos=1, retain=True)
+        return True
+
+    def stop_own_stream(self, uuid) -> None:
+        """Stop our own stream for this device and clear its retained subscription."""
+        if self._stream is None:
+            return
+        topic, payload = self._stream.own_unsubscription(uuid)
+        _LOGGER.info('Stopping live stream %s', topic)
+        self._client.publish(topic, payload, qos=1, retain=True)
+        # An empty retained message clears the subscription, so it is not redelivered (and the
+        # stream re-armed) when a client or the controller reconnects.
+        self._client.publish(topic, None, qos=1, retain=True)
+
+    def manage_own_streams(self) -> None:
+        """Start or renew our own streams where the controller runs none; never touch its streams.
+
+        * A clamp covered by a controller stream gets no stream of ours; if it had one, ours stops.
+        * Any other clamp gets one, renewed each run so it does not reach its end_time.
+        * The six measuring channels are shared by streams and ReportInstantUsage. A clamp that
+          already uses one (ReportInstantUsage on) just swaps it; a clamp that uses none only
+          gets a stream while a channel is free, because past six the controller sends nothing.
+        """
+        if self._stream is None:
+            return
+        clamps = [device for device in self.get_device_instances(CocoElectricityClampCentralmeter)
+                  if device.streamable_properties]
+        for device in clamps:
+            if self._stream.controller_covers(device.uuid):
+                if self._stream.own_stream_active(device.uuid):
+                    _LOGGER.info('The controller now streams %s itself, stopping our stream', device.uuid)
+                    self.stop_own_stream(device.uuid)
+                continue
+            in_use = self._stream.streamed_devices() | {
+                clamp.uuid for clamp in self.get_device_instances(CocoElectricityClampCentralmeter)
+                if clamp.is_report_instant_usage}
+            if device.uuid not in in_use and len(in_use) >= STREAM_MEASURING_CHANNELS:
+                if device.uuid not in self._stream_channel_warned:
+                    self._stream_channel_warned.add(device.uuid)
+                    _LOGGER.warning('All %s measuring channels of the controller are in use, not starting a '
+                                    'live stream for %s', STREAM_MEASURING_CHANNELS, device.uuid)
+                continue
+            self._stream_channel_warned.discard(device.uuid)
+            self.start_stream(device)
+
+    def _stream_manager_loop(self):
+        # Runs STREAM_AUTO_START_DELAY_SECONDS after every (re)connect, then every
+        # STREAM_OWN_RENEW_SECONDS, until disconnect.
+        while not self._stream_manager_stop.is_set():
+            self._stream_manager_wakeup.wait(STREAM_OWN_RENEW_SECONDS)
+            if self._stream_manager_wakeup.is_set():
+                self._stream_manager_wakeup.clear()
+                if self._stream_manager_stop.wait(STREAM_AUTO_START_DELAY_SECONDS):
+                    return
+            if self._stream_manager_stop.is_set():
+                return
+            try:
+                self.manage_own_streams()
+            except Exception:  # pylint: disable=broad-except
+                _LOGGER.exception('Managing live streams failed')
+
+    def _start_stream_manager(self):
+        """Call on every connect: (re)schedules the check of our own streams."""
+        if self._stream is None:
+            return
+        self._stream_manager_wakeup.set()
+        if self._stream_manager_thread is None or not self._stream_manager_thread.is_alive():
+            self._stream_manager_thread = threading.Thread(target=self._stream_manager_loop,
+                                                           name='nhc2-stream-manager', daemon=True)
+            self._stream_manager_thread.start()
 
     def _on_stream_stale(self, uuid):
         """Called by the listener (watchdog thread) when a streamed device goes silent."""

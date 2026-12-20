@@ -701,6 +701,15 @@ Configure.
   modules (clamps) from the controller's own streams instead of Report Instant Usage. The integration only listens to
   these streams and never changes them. When a streamed clamp sends no values for 180 seconds, Report Instant Usage is
   turned back on, with a warning in the log. Off by default; for evaluation.
+  Some controllers run no stream for a clamp, so the per-phase sensors stay unknown. For such a clamp the integration
+  starts a stream of its own, about 30 seconds after connecting, under its own stream id (`ha-<device uuid>`). It runs
+  for one hour and is renewed every 30 minutes, so it stops by itself when Home Assistant is gone. A clamp that the
+  controller streams itself never gets one, and the controller's own streams are never changed; if the controller
+  starts streaming a clamp later, the integration's stream for it is stopped. The controller has six live measuring
+  channels for metering modules, shared by streams and Report Instant Usage; when all are in use, no stream is started
+  and the log says so. Each clamp also gets a **Start Live Stream** button (under Configuration) to start or renew it by
+  hand. If no values arrive within about 30 seconds of starting, a warning in the log says the controller may have
+  refused it (MQTT 5 reports this as `0x87 Not authorized`) or that all channels are in use.
 
 Changing an option reloads the integration.
 

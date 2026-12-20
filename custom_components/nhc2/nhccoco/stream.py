@@ -16,6 +16,14 @@ STREAM_SUB or STREAM_UNSUB of ours would change or stop the stream for the
 controller, the touchscreen and the Niko app as well. It also costs no extra
 measuring channel (the pool is six per controller).
 
+Some controllers run no stream for a clamp at all. For those CoCo starts one of its
+own (automatically, or with the "Start Live Stream" button): a retained STREAM_SUB
+under an id of our own (``ha-<device uuid>``, see ``own_stream_id``), with an end_time,
+so it never touches a controller stream and stops by itself when not renewed. A clamp
+that a controller stream covers never gets one. This listener reads our stream like
+any other, and ``expect_values`` lets it warn when the controller does not answer (not
+authorized, or the six measuring channels are in use).
+
 Because the stream is owned by someone else it can disappear. A device is
 therefore only considered "streamed" while an active subscription covers it
 AND its values keep arriving. When values stop, ``on_stale`` is called once so
@@ -29,7 +37,8 @@ import threading
 import time
 
 from .const import MQTT_TOPIC_STREAM_CONTROL, MQTT_TOPIC_STREAM_DATA, STREAM_TYPE_SUBSCRIBE, \
-    STREAM_STALE_SECONDS, STREAM_WATCHDOG_SECONDS
+    STREAM_STALE_SECONDS, STREAM_WATCHDOG_SECONDS, STREAM_OWN_ID_PREFIX, STREAM_OWN_DURATION_SECONDS, \
+    STREAM_START_TIMEOUT_SECONDS, STREAM_TYPE_UNSUBSCRIBE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,22 +47,28 @@ class CocoStreamListener:
     """Reads controller-owned streams and tracks which devices they currently cover."""
 
     def __init__(self, client, on_stale=None, stale_seconds: float = STREAM_STALE_SECONDS,
-                 watchdog_seconds: float = STREAM_WATCHDOG_SECONDS, clock=time.time):
+                 watchdog_seconds: float = STREAM_WATCHDOG_SECONDS, clock=time.time,
+                 start_timeout_seconds: float = STREAM_START_TIMEOUT_SECONDS):
         self._client = client
         self._on_stale = on_stale
         self._stale_seconds = stale_seconds
         self._watchdog_seconds = watchdog_seconds
         self._clock = clock
+        self._start_timeout_seconds = start_timeout_seconds
 
         self._lock = threading.Lock()
         # Devices we act on (uuid set); stream data for any other device is ignored.
         self._tracked = set()
         # stream id -> set of (device uuid, property) from its active STREAM_SUB.
         self._subscriptions = {}
+        # stream id -> end_time of its active STREAM_SUB (0: never ends).
+        self._end_times = {}
         # device uuid -> time we last received a value, or first saw it covered (grace period).
         self._last_seen = {}
         # Devices for which on_stale was already called (reset when values return).
         self._stale_reported = set()
+        # device uuid -> time we started a stream of our own and still wait for its first value.
+        self._awaiting_values = {}
 
         self._stop_event = threading.Event()
         self._watchdog_thread = None
@@ -117,12 +132,14 @@ class CocoStreamListener:
                          for item in payload.get('devices', []) if isinstance(item, dict)}
                 pairs = {(uuid, prop) for uuid, prop in pairs if uuid and prop}
                 self._subscriptions[stream_id] = pairs
+                self._end_times[stream_id] = payload.get('end_time')
                 for uuid, _ in pairs:
                     # Grace period: a newly covered device counts as streamed until it goes quiet.
                     self._last_seen.setdefault(uuid, now)
                 _LOGGER.debug('Stream %s: active, %s device/property pair(s)', stream_id, len(pairs))
             else:
                 # STREAM_UNSUB, an expired end_time, or an empty (cleared) retained message.
+                self._end_times.pop(stream_id, None)
                 if self._subscriptions.pop(stream_id, None) is not None:
                     _LOGGER.debug('Stream %s: no longer active', stream_id)
 
@@ -142,6 +159,7 @@ class CocoStreamListener:
                     continue
                 self._last_seen[uuid] = now
                 self._stale_reported.discard(uuid)
+                self._awaiting_values.pop(uuid, None)
                 updates.append((uuid, prop, item['value']))
         return updates
 
@@ -149,6 +167,71 @@ class CocoStreamListener:
         covered = any(uuid == device_uuid for pairs in self._subscriptions.values() for uuid, _ in pairs)
         last_seen = self._last_seen.get(device_uuid)
         return covered and last_seen is not None and now - last_seen <= self._stale_seconds
+
+    @staticmethod
+    def own_stream_id(device_uuid: str) -> str:
+        """The id of the stream we start ourselves for a device (never a shared controller id)."""
+        return STREAM_OWN_ID_PREFIX + device_uuid
+
+    @staticmethod
+    def is_own_stream(stream_id: str) -> bool:
+        return stream_id.startswith(STREAM_OWN_ID_PREFIX)
+
+    def controller_covers(self, device_uuid: str) -> bool:
+        """True when an active stream that is not ours covers this device."""
+        with self._lock:
+            return any(uuid == device_uuid
+                       for stream_id, pairs in self._active_locked().items() if not self.is_own_stream(stream_id)
+                       for uuid, _ in pairs)
+
+    def own_stream_active(self, device_uuid: str) -> bool:
+        """True while our own subscription for this device is active (not expired, not stopped)."""
+        with self._lock:
+            return self.own_stream_id(device_uuid) in self._active_locked()
+
+    def streamed_devices(self) -> set:
+        """Devices covered by any active subscription (each uses a measuring channel)."""
+        with self._lock:
+            return {uuid for pairs in self._active_locked().values() for uuid, _ in pairs}
+
+    def _active_locked(self) -> dict:
+        """Subscriptions whose end_time has not passed since we received them."""
+        now = self._clock()
+        return {stream_id: pairs for stream_id, pairs in self._subscriptions.items()
+                if _is_active(self._end_times.get(stream_id, 0), now)}
+
+    def own_unsubscription(self, device_uuid: str) -> tuple:
+        """Topic and payload of a STREAM_UNSUB for our own stream of this device."""
+        stream_id = self.own_stream_id(device_uuid)
+        return MQTT_TOPIC_STREAM_CONTROL + stream_id, json.dumps(
+            {'stream_id': stream_id, 'stream_type': STREAM_TYPE_UNSUBSCRIBE})
+
+    def own_subscription(self, device_uuid: str, properties) -> tuple:
+        """Topic and payload of a STREAM_SUB for a stream of our own, ending after a set time."""
+        stream_id = self.own_stream_id(device_uuid)
+        payload = {
+            'stream_id': stream_id,
+            'stream_type': STREAM_TYPE_SUBSCRIBE,
+            'end_time': int(self._clock()) + STREAM_OWN_DURATION_SECONDS,
+            'pub_on_sub': True,
+            'devices': [{'device': device_uuid, 'property': prop} for prop in properties],
+        }
+        return MQTT_TOPIC_STREAM_CONTROL + stream_id, json.dumps(payload)
+
+    def expect_values(self, device_uuid: str) -> None:
+        """We just started a stream for this device: warn if no value arrives in time."""
+        with self._lock:
+            self._awaiting_values[device_uuid] = self._clock()
+
+    def check_unanswered(self) -> list:
+        """Return devices whose stream we started but that sent no value in time (each once)."""
+        now = self._clock()
+        with self._lock:
+            unanswered = [uuid for uuid, started in self._awaiting_values.items()
+                          if now - started >= self._start_timeout_seconds]
+            for uuid in unanswered:
+                del self._awaiting_values[uuid]
+        return unanswered
 
     def check_stale(self) -> list:
         """Return tracked devices that just stopped being streamed (each reported once)."""
@@ -175,6 +258,10 @@ class CocoStreamListener:
 
     def _watchdog_loop(self) -> None:
         while not self._stop_event.wait(self._watchdog_seconds):
+            for uuid in self.check_unanswered():
+                _LOGGER.warning('Started a live stream for %s, but no values arrived within %ss. The controller '
+                                'may have refused it (MQTT 5 reports this as 0x87 Not authorized), or all six '
+                                'measuring channels of the controller are in use.', uuid, self._start_timeout_seconds)
             for uuid in self.check_stale():
                 _LOGGER.warning('No stream values for %s in %ss, falling back to ReportInstantUsage',
                                 uuid, self._stale_seconds)
