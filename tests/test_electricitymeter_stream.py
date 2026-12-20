@@ -1,12 +1,11 @@
 """Digital (P1) electricity meter, read only from the controller's own live stream (FOR EVALUATION)."""
 import json
 
-from custom_components.nhc2.entities.nhc_electricitymeter_sensor import METER_SENSORS
 from custom_components.nhc2.nhccoco.devices.nhc_electricitymeter import CocoNhcElectricitymeter
 from tests.test_stream import Clock, FakeClient, NOW, make_gateway, published  # noqa: F401
 
 METER_UUID = '5c173d81-9a84-474c-befa-0a2ef3f024b6'
-PROPS = list(METER_SENSORS)
+PROPS = ['ElectricalPowerConsumption', 'ElectricalPowerProduction', 'ElectricalPowerConsumptionL1', 'ElectricalPowerConsumptionL2', 'ElectricalPowerConsumptionL3', 'ElectricalCurrentL1', 'ElectricalCurrentL2', 'ElectricalCurrentL3', 'ElectricalPowerConsumptionAverageDemand', 'ElectricalPowerConsumptionMonthlyPeak', 'ElectricalEnergyConsumptionTariff1', 'ElectricalEnergyConsumptionTariff2', 'ElectricalEnergyProductionTariff1', 'ElectricalEnergyProductionTariff2']
 
 # As in a real devices.list: no Properties, every definition stream-only.
 METER_PAYLOAD = {
@@ -107,3 +106,23 @@ def test_we_never_start_a_stream_for_the_meter():
 
     assert published(gateway) == []
     assert not meter.is_online
+
+
+def test_every_streamed_property_has_its_own_sensor_file():
+    import importlib
+    import re
+    for prop in PROPS:
+        snake = re.sub(r'(?<!^)(?=[A-Z])', '_', prop).lower()
+        module = importlib.import_module('custom_components.nhc2.entities.electricity_electricitymeter_' + snake)
+        entity_class = getattr(module, 'Nhc2ElectricityElectricitymeter' + prop + 'Entity')
+
+        class Hub:
+            device_id = 'hub'
+            prefix_location_in_device_name = False
+
+        meter = CocoNhcElectricitymeter(METER_PAYLOAD)
+        meter.ensure_property(prop)
+        meter.on_change('stream', {'Properties': [{prop: '12.000000'}]})
+        entity = entity_class(meter, Hub(), None)
+        assert entity.unique_id == METER_UUID + '_' + snake, 'unchanged from beta.3, so no entity churn'
+        assert entity.native_value == 12.0

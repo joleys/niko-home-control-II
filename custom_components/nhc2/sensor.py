@@ -1,7 +1,34 @@
 import logging
 
 from .nhccoco.coco import CoCo
-from .entities.nhc_electricitymeter_sensor import Nhc2NhcElectricitymeterSensorEntity, METER_SENSORS
+from .entities.electricity_electricitymeter_electrical_power_consumption import \
+    Nhc2ElectricityElectricitymeterElectricalPowerConsumptionEntity
+from .entities.electricity_electricitymeter_electrical_power_production import \
+    Nhc2ElectricityElectricitymeterElectricalPowerProductionEntity
+from .entities.electricity_electricitymeter_electrical_power_consumption_l1 import \
+    Nhc2ElectricityElectricitymeterElectricalPowerConsumptionL1Entity
+from .entities.electricity_electricitymeter_electrical_power_consumption_l2 import \
+    Nhc2ElectricityElectricitymeterElectricalPowerConsumptionL2Entity
+from .entities.electricity_electricitymeter_electrical_power_consumption_l3 import \
+    Nhc2ElectricityElectricitymeterElectricalPowerConsumptionL3Entity
+from .entities.electricity_electricitymeter_electrical_current_l1 import \
+    Nhc2ElectricityElectricitymeterElectricalCurrentL1Entity
+from .entities.electricity_electricitymeter_electrical_current_l2 import \
+    Nhc2ElectricityElectricitymeterElectricalCurrentL2Entity
+from .entities.electricity_electricitymeter_electrical_current_l3 import \
+    Nhc2ElectricityElectricitymeterElectricalCurrentL3Entity
+from .entities.electricity_electricitymeter_electrical_power_consumption_average_demand import \
+    Nhc2ElectricityElectricitymeterElectricalPowerConsumptionAverageDemandEntity
+from .entities.electricity_electricitymeter_electrical_power_consumption_monthly_peak import \
+    Nhc2ElectricityElectricitymeterElectricalPowerConsumptionMonthlyPeakEntity
+from .entities.electricity_electricitymeter_electrical_energy_consumption_tariff1 import \
+    Nhc2ElectricityElectricitymeterElectricalEnergyConsumptionTariff1Entity
+from .entities.electricity_electricitymeter_electrical_energy_consumption_tariff2 import \
+    Nhc2ElectricityElectricitymeterElectricalEnergyConsumptionTariff2Entity
+from .entities.electricity_electricitymeter_electrical_energy_production_tariff1 import \
+    Nhc2ElectricityElectricitymeterElectricalEnergyProductionTariff1Entity
+from .entities.electricity_electricitymeter_electrical_energy_production_tariff2 import \
+    Nhc2ElectricityElectricitymeterElectricalEnergyProductionTariff2Entity
 from .nhccoco.devices.nhc_electricitymeter import CocoNhcElectricitymeter
 
 from .entities.accesscontrol_action_basicstate import Nhc2AccesscontrolActionBasicStateEntity
@@ -510,8 +537,23 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     if len(device_instances) > 0:
         entities = []
         for device_instance in device_instances:
-            for property_key in METER_SENSORS:
+            for property_key, entity_class in [
+                ('ElectricalPowerConsumption', Nhc2ElectricityElectricitymeterElectricalPowerConsumptionEntity),
+                ('ElectricalPowerProduction', Nhc2ElectricityElectricitymeterElectricalPowerProductionEntity),
+                ('ElectricalPowerConsumptionL1', Nhc2ElectricityElectricitymeterElectricalPowerConsumptionL1Entity),
+                ('ElectricalPowerConsumptionL2', Nhc2ElectricityElectricitymeterElectricalPowerConsumptionL2Entity),
+                ('ElectricalPowerConsumptionL3', Nhc2ElectricityElectricitymeterElectricalPowerConsumptionL3Entity),
+                ('ElectricalCurrentL1', Nhc2ElectricityElectricitymeterElectricalCurrentL1Entity),
+                ('ElectricalCurrentL2', Nhc2ElectricityElectricitymeterElectricalCurrentL2Entity),
+                ('ElectricalCurrentL3', Nhc2ElectricityElectricitymeterElectricalCurrentL3Entity),
+                ('ElectricalPowerConsumptionAverageDemand', Nhc2ElectricityElectricitymeterElectricalPowerConsumptionAverageDemandEntity),
+                ('ElectricalPowerConsumptionMonthlyPeak', Nhc2ElectricityElectricitymeterElectricalPowerConsumptionMonthlyPeakEntity),
+                ('ElectricalEnergyConsumptionTariff1', Nhc2ElectricityElectricitymeterElectricalEnergyConsumptionTariff1Entity),
+                ('ElectricalEnergyConsumptionTariff2', Nhc2ElectricityElectricitymeterElectricalEnergyConsumptionTariff2Entity),
+                ('ElectricalEnergyProductionTariff1', Nhc2ElectricityElectricitymeterElectricalEnergyProductionTariff1Entity),
+                ('ElectricalEnergyProductionTariff2', Nhc2ElectricityElectricitymeterElectricalEnergyProductionTariff2Entity),
+            ]:
                 if device_instance.supports(property_key):
-                    entities.append(Nhc2NhcElectricitymeterSensorEntity(device_instance, hub, gateway, property_key))
+                    entities.append(entity_class(device_instance, hub, gateway))
 
         async_add_entities(entities)
