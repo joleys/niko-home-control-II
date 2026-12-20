@@ -28,6 +28,7 @@ from .devices.flag_action import CocoFlagAction
 from .devices.flag_virtual import CocoFlagVirtual
 from .devices.garagedoor_action import CocoGaragedoorAction
 from .devices.gas_centralmeter import CocoGasCentralmeter
+from .devices.nhc_electricitymeter import CocoNhcElectricitymeter
 from .devices.gate_action import CocoGateAction
 from .devices.generic_action import CocoGenericAction
 from .devices.generic_domestichotwaterunit import CocoGenericDomestichotwaterunit
@@ -310,14 +311,15 @@ class CoCo:
     def _update_stream_targets(self):
         """Tell the listener which devices to act on, and prepare their stream-only properties.
 
-        For evaluation only the Electricity and Battery Metering modules (clamps) are read
-        from the streams. Other metering devices (Energy Home, smart plugs, inverters) keep
-        ReportInstantUsage.
+        For evaluation only the Electricity and Battery Metering modules (clamps) and the
+        digital electricity meter are read from the streams. Other metering devices (Energy
+        Home, smart plugs, inverters) keep ReportInstantUsage.
         """
         if self._stream is None:
             return
         clamps = self.get_device_instances(CocoElectricityClampCentralmeter)
-        for device in clamps:
+        meters = self.get_device_instances(CocoNhcElectricitymeter)
+        for device in clamps + meters:
             # Stream-only properties (e.g. ElectricalPower1-3 have HasStatus "false") are not in
             # Properties until the first stream value arrives. Entity discovery runs right after
             # this and checks Properties, and stream updates do not trigger a new discovery, so
@@ -326,7 +328,7 @@ class CoCo:
             # match (the controller also streams ElectricalEnergy, which is not flagged).
             for prop in set(device.streamable_properties) | set(self._stream.covered_properties(device.uuid)):
                 device.ensure_property(prop)
-        self._stream.set_tracked_devices(device.uuid for device in clamps)
+        self._stream.set_tracked_devices(device.uuid for device in clamps + meters)
 
     def start_stream(self, device) -> bool:
         """Start (or renew) a live stream of our own for this device.
@@ -423,7 +425,10 @@ class CoCo:
     def _on_stream_stale(self, uuid):
         """Called by the listener (watchdog thread) when a streamed device goes silent."""
         device = self._device_instances.get(uuid)
-        if device is not None and hasattr(device, 'enable_report_instant_usage'):
+        if device is not None and hasattr(device, 'mark_stream_stale'):
+            # The digital meter has no ReportInstantUsage: its sensors go unavailable instead.
+            device.mark_stream_stale()
+        elif device is not None and hasattr(device, 'enable_report_instant_usage'):
             # is_device_streamed() is now False, so this really sends ReportInstantUsage=True.
             device.enable_report_instant_usage(self)
 
@@ -432,6 +437,8 @@ class CoCo:
             device = self._device_instances.get(uuid)
             if device is None:
                 continue
+            if hasattr(device, 'mark_stream_alive'):
+                device.mark_stream_alive()
             try:
                 # Feed the value through the normal change path, so entities need no changes.
                 device.on_change(topic, {DEVICE_DESCRIPTOR_PROPERTIES: [{prop: value}]})
@@ -585,7 +592,6 @@ class CoCo:
                     'CocoMotorcontrollerx2Panel',
                     'CocoNhc2301RTouchswitch',
                     'CocoNhc24Touchswitch',
-                    'CocoNhcElectricitymeter',
                     'CocoNhcGasmeter',
                     'CocoOutdoormotiondetectorMotiondetector',
                     'CocoPumpHvac',

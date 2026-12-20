@@ -710,6 +710,11 @@ Configure.
   and the log says so. Each clamp also gets a **Start Live Stream** button (under Configuration) to start or renew it by
   hand. If no values arrive within about 30 seconds of starting, a warning in the log says the controller may have
   refused it (MQTT 5 reports this as `0x87 Not authorized`) or that all channels are in use.
+  With this option on, the **digital electricity meter** (P1 port) is also supported: power consumption and production,
+  power and current per phase, the quarter-hour average demand, the monthly peak, and the consumption and production
+  counters per tariff. Its values only come from the controller's own stream for the meter; the integration never
+  starts a stream for it. Without such a stream, or when it sends no values for 180 seconds, the meter's sensors are
+  unavailable. The tariff counters only update when they change, so they can read unknown for a while after a restart.
 
 Changing an option reloads the integration.
 
