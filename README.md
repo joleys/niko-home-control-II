@@ -701,6 +701,11 @@ Configure.
   modules (clamps) from the controller's own streams instead of Report Instant Usage. The integration only listens to
   these streams and never changes them. When a streamed clamp sends no values for 180 seconds, Report Instant Usage is
   turned back on, with a warning in the log. Off by default; for evaluation.
+  Some controllers run no stream for a clamp, so the per-phase sensors stay unknown. With this option on, each clamp
+  then gets a **Start Live Stream** button (under Configuration). It asks the controller to stream that clamp's power
+  values for one hour, under a stream id of its own (`ha-<device uuid>`), so the controller's own streams are never
+  changed. Press it again to keep it going. If no values arrive within about 30 seconds, a warning in the log says the
+  controller may have refused it (MQTT 5 reports this as `0x87 Not authorized`).
 
 Changing an option reloads the integration.
 

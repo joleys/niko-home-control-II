@@ -277,3 +277,88 @@ def test_without_streaming_report_instant_usage_is_enabled_as_before():
     clamp.enable_report_instant_usage(gateway)
 
     assert gateway._device_control_buffer == {CLAMP_UUID: {'ReportInstantUsage': 'True'}}
+
+
+# --- Streams we start ourselves ("Start Live Stream" button) ---
+
+OWN_STREAM_ID = 'ha-' + CLAMP_UUID
+
+
+def test_start_stream_publishes_a_subscription_under_our_own_id():
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    gateway = make_gateway(clamp)
+
+    assert gateway.start_stream(clamp) is True
+
+    [(kind, topic, payload, retain)] = gateway._client.calls
+    assert (kind, topic, retain) == ('publish', 'stream/control/' + OWN_STREAM_ID, False)
+    payload = json.loads(payload)
+    assert payload['stream_id'] == OWN_STREAM_ID, 'never the shared <uuid>-EnergyData id'
+    assert payload['stream_type'] == 'STREAM_SUB'
+    assert payload['pub_on_sub'] is True
+    assert payload['end_time'] == NOW + 3600, 'stops by itself after an hour'
+    assert payload['devices'] == [{'device': CLAMP_UUID, 'property': p} for p in
+                                  ['ElectricalPower', 'ElectricalPower1', 'ElectricalPower2', 'ElectricalPower3']]
+
+
+def test_start_stream_without_streamable_properties_sends_nothing():
+    clamp = CocoElectricityClampCentralmeter({**CLAMP_PAYLOAD, 'PropertyDefinitions': []})
+    gateway = make_gateway(clamp)
+
+    assert gateway.start_stream(clamp) is False
+    assert gateway._client.calls == []
+
+
+def test_start_stream_with_streaming_off_sends_nothing():
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    gateway = make_gateway(clamp)
+    gateway._stream = None
+
+    assert gateway.start_stream(clamp) is False
+    assert gateway._client.calls == []
+
+
+def test_values_of_our_own_stream_update_the_clamp():
+    clock = Clock()
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    gateway = make_gateway(clamp, clock)
+    gateway._update_stream_targets()
+    gateway.start_stream(clamp)
+    [(_, _, own_sub, _)] = gateway._client.calls
+
+    # The broker hands our own subscription back to us on stream/control/+, then the values follow.
+    gateway._process_stream_message('stream/control/' + OWN_STREAM_ID, own_sub)
+    gateway._process_stream_message('stream/data/' + OWN_STREAM_ID, data('ElectricalPower2', '1306.000000'))
+
+    assert clamp.electrical_power2 == 1306.0
+    assert gateway.is_device_streamed(CLAMP_UUID)
+    assert gateway._stream.check_unanswered() == []
+    clock.now += 3600
+    assert gateway._stream.check_unanswered() == [], 'values arrived, so no warning'
+
+
+def test_a_stream_we_start_that_sends_nothing_is_reported_once():
+    clock = Clock()
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    gateway = make_gateway(clamp, clock)
+    gateway._update_stream_targets()
+    gateway.start_stream(clamp)
+
+    clock.now += 29
+    assert gateway._stream.check_unanswered() == []
+    clock.now += 1
+    assert gateway._stream.check_unanswered() == [CLAMP_UUID]
+    assert gateway._stream.check_unanswered() == [], 'reported once'
+
+
+def test_an_expired_own_stream_no_longer_covers_the_clamp():
+    clock = Clock()
+    clamp = CocoElectricityClampCentralmeter(CLAMP_PAYLOAD)
+    gateway = make_gateway(clamp, clock)
+    gateway._update_stream_targets()
+    expired = json.dumps({'stream_id': OWN_STREAM_ID, 'stream_type': 'STREAM_SUB', 'end_time': NOW - 1,
+                          'pub_on_sub': True, 'devices': [{'device': CLAMP_UUID, 'property': 'ElectricalPower1'}]})
+
+    gateway._process_stream_message('stream/control/' + OWN_STREAM_ID, expired)
+
+    assert gateway._stream.covered_properties(CLAMP_UUID) == []

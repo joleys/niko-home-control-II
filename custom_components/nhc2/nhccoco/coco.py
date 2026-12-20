@@ -115,7 +115,8 @@ class CoCo:
         self._unsupported_classnames = set()
 
         # FOR EVALUATION: read live clamp values from the controller's own streams instead
-        # of relying on ReportInstantUsage. We only listen; we never publish on stream/control.
+        # of relying on ReportInstantUsage. We only listen to the controller's streams; we only
+        # publish on stream/control under our own stream id, when the user asks (start_stream).
         self._stream = CocoStreamListener(self._client, on_stale=self._on_stream_stale) \
             if listen_to_streams else None
 
@@ -316,6 +317,26 @@ class CoCo:
             for prop in set(device.streamable_properties) | set(self._stream.covered_properties(device.uuid)):
                 device.ensure_property(prop)
         self._stream.set_tracked_devices(device.uuid for device in clamps)
+
+    def start_stream(self, device) -> bool:
+        """Start a live stream of our own for this device (the "Start Live Stream" button).
+
+        Uses its own stream id, so the controller's shared streams are never changed, and an
+        end_time, so the controller stops it by itself. The values come in through the
+        listener like those of any other stream. Returns False when nothing was sent.
+        """
+        if self._stream is None:
+            _LOGGER.warning('Live streaming is off: enable it in the integration options first')
+            return False
+        properties = sorted(device.streamable_properties)
+        if not properties:
+            _LOGGER.warning('%s has no properties that can be streamed', device.uuid)
+            return False
+        topic, payload = self._stream.own_subscription(device.uuid, properties)
+        _LOGGER.info('Starting live stream %s for %s (%s)', topic, device.uuid, ', '.join(properties))
+        self._stream.expect_values(device.uuid)
+        self._client.publish(topic, payload, qos=1)
+        return True
 
     def _on_stream_stale(self, uuid):
         """Called by the listener (watchdog thread) when a streamed device goes silent."""
