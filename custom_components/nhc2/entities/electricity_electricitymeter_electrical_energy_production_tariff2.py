@@ -15,8 +15,9 @@ class Nhc2ElectricityElectricitymeterElectricalEnergyProductionTariff2Entity(NHC
         self._attr_unique_id = device_instance.uuid + '_electrical_energy_production_tariff2'
 
         self._attr_device_class = SensorDeviceClass.ENERGY
-        # ASSUMPTION (to confirm with a real value): the tariff counters are in kWh.
-        self._attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+        # The meter reports Wh (Motiv device model docs); shown in kWh.
+        self._attr_native_unit_of_measurement = UnitOfEnergy.WATT_HOUR
+        self._attr_suggested_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
         self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         self._attr_suggested_display_precision = 3
 
