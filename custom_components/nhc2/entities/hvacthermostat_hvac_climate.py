@@ -21,7 +21,7 @@ class Nhc2HvacthermostatHvacClimateEntity(NHCBaseEntity, ClimateEntity):
 
         self._attr_unique_id = device_instance.uuid
 
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
+        self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
         min_value, max_value, step = self._device.ambient_temperature_range
         self._attr_target_temperature_step = step
         self._attr_max_temp = max_value
@@ -39,11 +39,11 @@ class Nhc2HvacthermostatHvacClimateEntity(NHCBaseEntity, ClimateEntity):
                                         | ClimateEntityFeature.FAN_MODE
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         return self._device.ambient_temperature
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         return self._device.setpoint_temperature
 
     @property
