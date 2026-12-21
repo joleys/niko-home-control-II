@@ -292,7 +292,8 @@ def test_start_stream_publishes_a_subscription_under_our_own_id():
     assert gateway.start_stream(clamp) is True
 
     [(kind, topic, payload, retain)] = gateway._client.calls
-    assert (kind, topic, retain) == ('publish', 'stream/control/' + OWN_STREAM_ID, True), 'retained, as the API asks'
+    assert (kind, topic, retain) == ('publish', 'stream/control/' + OWN_STREAM_ID, False), \
+        'not retained: controllers refuse a retained STREAM_SUB from a Hobby profile (#304)'
     payload = json.loads(payload)
     assert payload['stream_id'] == OWN_STREAM_ID, 'never the shared <uuid>-EnergyData id'
     assert payload['stream_type'] == 'STREAM_SUB'
@@ -404,7 +405,7 @@ def test_a_clamp_without_controller_stream_gets_our_stream_and_it_is_renewed():
 
     gateway.manage_own_streams()
     [(topic, first, retain)] = published(gateway)
-    assert (topic, retain) == ('stream/control/' + OWN_STREAM_ID, True)
+    assert (topic, retain) == ('stream/control/' + OWN_STREAM_ID, False)
     gateway._process_stream_message(topic, json.dumps(first))  # the broker hands it back
 
     clock.now += 1800
@@ -425,9 +426,8 @@ def test_our_stream_stops_when_the_controller_starts_its_own():
     gateway.manage_own_streams()
 
     assert published(gateway)[1:] == [
-        ('stream/control/' + OWN_STREAM_ID, {'stream_id': OWN_STREAM_ID, 'stream_type': 'STREAM_UNSUB'}, True),
-        ('stream/control/' + OWN_STREAM_ID, None, True),
-    ], 'unsubscribed, then the retained message cleared'
+        ('stream/control/' + OWN_STREAM_ID, {'stream_id': OWN_STREAM_ID, 'stream_type': 'STREAM_UNSUB'}, False),
+    ], 'unsubscribed, nothing retained'
     assert all(topic.endswith(OWN_STREAM_ID) for topic, _, _ in published(gateway)), 'controller stream untouched'
 
 

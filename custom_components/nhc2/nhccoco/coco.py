@@ -334,9 +334,11 @@ class CoCo:
         """Start (or renew) a live stream of our own for this device.
 
         Uses its own stream id, so a controller stream is never changed, and an end_time,
-        so the controller stops it by itself when it is not renewed. Published retained,
-        as the API asks, so it is still known after a reconnect. The values come in through
-        the listener like those of any other stream. Returns False when nothing was sent.
+        so the controller stops it by itself when it is not renewed. Published NOT retained:
+        although the API docs ask for retained control messages, controllers refuse a retained
+        STREAM_SUB from a Hobby profile (0x87 Not authorized, see issue #304). After a reconnect
+        the stream manager simply sends it again. The values come in through the listener like
+        those of any other stream. Returns False when nothing was sent.
         """
         if self._stream is None:
             _LOGGER.warning('Live streaming is off: enable it in the integration options first')
@@ -351,19 +353,16 @@ class CoCo:
         topic, payload = self._stream.own_subscription(device.uuid, properties)
         _LOGGER.info('Starting live stream %s for %s (%s)', topic, device.uuid, ', '.join(properties))
         self._stream.expect_values(device.uuid)
-        self._client.publish(topic, payload, qos=1, retain=True)
+        self._client.publish(topic, payload, qos=1)
         return True
 
     def stop_own_stream(self, uuid) -> None:
-        """Stop our own stream for this device and clear its retained subscription."""
+        """Stop our own stream for this device (not retained, like the subscription)."""
         if self._stream is None:
             return
         topic, payload = self._stream.own_unsubscription(uuid)
         _LOGGER.info('Stopping live stream %s', topic)
-        self._client.publish(topic, payload, qos=1, retain=True)
-        # An empty retained message clears the subscription, so it is not redelivered (and the
-        # stream re-armed) when a client or the controller reconnects.
-        self._client.publish(topic, None, qos=1, retain=True)
+        self._client.publish(topic, payload, qos=1)
 
     def manage_own_streams(self) -> None:
         """Start or renew our own streams where the controller runs none; never touch its streams.
