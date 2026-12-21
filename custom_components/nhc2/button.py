@@ -56,7 +56,7 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
 
         async_add_entities(entities)
 
-    # FOR EVALUATION: only with the live streaming option on, since only then are stream values read.
+    # Only with the live streaming option on, since only then are stream values read.
     if gateway.streaming_enabled:
         device_instances = [device for device in gateway.get_device_instances(CocoElectricityClampCentralmeter)
                             if device.streamable_properties]

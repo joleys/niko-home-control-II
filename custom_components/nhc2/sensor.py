@@ -530,7 +530,7 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
 
         async_add_entities(entities)
 
-    # FOR EVALUATION: the digital meter's values only arrive on the controller's live stream,
+    # The digital meter's values only arrive on the controller's live stream,
     # so its sensors only exist with the live streaming option on.
     device_instances = gateway.get_device_instances(CocoNhcElectricitymeter) if gateway.streaming_enabled else []
     _LOGGER.info('→ Found %s NHC Digital Electricity Meters (live streaming)', len(device_instances))

@@ -17,7 +17,7 @@ SERVICE_SET_LIGHT_COLOR = 'set_light_color'
 ATTR_LIGHT_COLOR = 'light_color'
 
 CONF_ENABLE_STATISTICS = 'enable_statistics'
-# FOR EVALUATION: read live clamp values from the controller's own streams
+# Read live clamp values from the controller's own streams
 CONF_ENABLE_STREAMING = 'enable_streaming'
 CONF_IMPORT_HISTORICAL_STATISTICS = 'import_statistics'
 CONF_HISTORICAL_STATISTICS_IMPORTED = 'historical_statistics_imported'

@@ -1,6 +1,6 @@
 from .device import CoCoDevice
 
-# FOR EVALUATION: all properties of the digital (P1) electricity meter are stream-only
+# All properties of the digital (P1) electricity meter are stream-only
 # (HasStatus "false", HasStream "true"): their values only arrive on a live stream. The
 # integration only LISTENS to the controller's own stream for this meter and never starts
 # one of its own.

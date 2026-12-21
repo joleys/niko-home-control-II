@@ -115,7 +115,7 @@ class CoCo:
         # named once instead of on every devices.list.
         self._unsupported_classnames = set()
 
-        # FOR EVALUATION: read live clamp values from the controller's own streams instead
+        # Read live clamp values from the controller's own streams instead
         # of relying on ReportInstantUsage. We only listen to the controller's streams; we only
         # publish on stream/control under our own stream id, for clamps it does not stream.
         self._stream = CocoStreamListener(self._client, on_stale=self._on_stream_stale) \
@@ -311,7 +311,7 @@ class CoCo:
     def _update_stream_targets(self):
         """Tell the listener which devices to act on, and prepare their stream-only properties.
 
-        For evaluation only the Electricity and Battery Metering modules (clamps) and the
+        Only the Electricity and Battery Metering modules (clamps) and the
         digital electricity meter are read from the streams. Other metering devices (Energy
         Home, smart plugs, inverters) keep ReportInstantUsage.
         """

@@ -6,7 +6,7 @@ from .nhc_entity import NHCBaseEntity
 
 
 class Nhc2ElectricityClampCentralmeterStartStreamEntity(NHCBaseEntity, ButtonEntity):
-    """FOR EVALUATION: asks the controller to stream this clamp's live values for an hour.
+    """Asks the controller to stream this clamp's live values for an hour.
 
     For controllers that run no stream of their own for the clamp, so the per-phase
     power sensors (Electrical Power 1-3) stay unknown.
