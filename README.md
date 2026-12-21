@@ -714,7 +714,9 @@ Configure.
   power and current per phase, the quarter-hour average demand, the monthly peak, and the consumption and production
   counters per tariff. Its values only come from the controller's own stream for the meter; the integration never
   starts a stream for it. Without such a stream, or when it sends no values for 180 seconds, the meter's sensors are
-  unavailable. The tariff counters only update when they change, so they can read unknown for a while after a restart.
+  unavailable. The tariff counters (tariff 1 is the low tariff, tariff 2 the normal tariff) only update when they
+  change, so they can read unknown for a while after a restart. The meter only reports consumption per phase: a phase
+  that feeds energy back shows 0 W; the injection is only available as a total (Electrical Power Production).
 
 Changing an option reloads the integration.
 

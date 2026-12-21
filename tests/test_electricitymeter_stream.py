@@ -126,3 +126,22 @@ def test_every_streamed_property_has_its_own_sensor_file():
         entity = entity_class(meter, Hub(), None)
         assert entity.unique_id == METER_UUID + '_' + snake, 'unchanged from beta.3, so no entity churn'
         assert entity.native_value == 12.0
+
+
+def test_tariff_counters_are_in_wh_and_shown_in_kwh():
+    """The Motiv device model docs give Wh for the P1 tariff counters."""
+    from homeassistant.const import UnitOfEnergy
+    from custom_components.nhc2.entities.electricity_electricitymeter_electrical_energy_consumption_tariff1 import \
+        Nhc2ElectricityElectricitymeterElectricalEnergyConsumptionTariff1Entity as Entity
+
+    class Hub:
+        device_id = 'hub'
+        prefix_location_in_device_name = False
+
+    meter = CocoNhcElectricitymeter(METER_PAYLOAD)
+    meter.on_change('stream', {'Properties': [{'ElectricalEnergyConsumptionTariff1': '28033503.000000'}]})
+    entity = Entity(meter, Hub(), None)
+
+    assert entity.native_unit_of_measurement == UnitOfEnergy.WATT_HOUR
+    assert entity.suggested_unit_of_measurement == UnitOfEnergy.KILO_WATT_HOUR
+    assert entity.native_value == 28033503.0
