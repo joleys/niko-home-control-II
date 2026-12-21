@@ -17,7 +17,7 @@ controller, the touchscreen and the Niko app as well. It also costs no extra
 measuring channel (the pool is six per controller).
 
 Some controllers run no stream for a clamp at all. For those CoCo starts one of its
-own (automatically, or with the "Start Live Stream" button): a retained STREAM_SUB
+own (automatically, or with the "Start Live Stream" button): a (non-retained) STREAM_SUB
 under an id of our own (``ha-<device uuid>``, see ``own_stream_id``), with an end_time,
 so it never touches a controller stream and stops by itself when not renewed. A clamp
 that a controller stream covers never gets one. This listener reads our stream like
