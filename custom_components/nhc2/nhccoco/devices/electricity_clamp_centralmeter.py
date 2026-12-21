@@ -113,7 +113,7 @@ class CocoElectricityClampCentralmeter(CoCoDevice):
         return True
 
     def enable_report_instant_usage(self, gateway):
-        # FOR EVALUATION: while the controller streams this clamp's live values (and they
+        # While the controller streams this clamp's live values (and they
         # keep arriving), do not also request them via ReportInstantUsage. This single guard
         # also silences the automatic re-enable loop in the "Report Instant Usage" binary
         # sensor and the re-enabling switch. When the stream goes silent the gateway calls

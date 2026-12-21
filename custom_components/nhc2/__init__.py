@@ -197,7 +197,7 @@ async def async_setup_entry(hass, entry):
         username=entry.data[CONF_USERNAME],
         password=entry.data[CONF_PASSWORD],
         port=entry.data[CONF_PORT] if CONF_PORT in entry.data else 8884,
-        # FOR EVALUATION: read live clamp values from the controller's own streams
+        # Read live clamp values from the controller's own streams
         listen_to_streams=entry.options.get(CONF_ENABLE_STREAMING, False)
     )
 

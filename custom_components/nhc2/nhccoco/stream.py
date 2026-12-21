@@ -1,4 +1,4 @@
-"""Live property streams for Niko Home Control II (FOR EVALUATION).
+"""Live property streams for Niko Home Control II.
 
 The controller keeps its own, permanent stream subscriptions for metering
 devices, for example::

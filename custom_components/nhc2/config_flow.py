@@ -235,7 +235,7 @@ class Nhc2OptionsFlowHandler(config_entries.OptionsFlow):
             data_schema=vol.Schema({
                 vol.Optional(CONF_ENABLE_STATISTICS, default=current_enable): bool,
                 vol.Optional(CONF_PREFIX_LOCATION_IN_DEVICE_NAME, default=current_prefix): bool,
-                # FOR EVALUATION: opt-in, off by default
+                # Opt-in, off by default
                 vol.Optional(CONF_ENABLE_STREAMING, default=current_streaming): bool,
             })
         )

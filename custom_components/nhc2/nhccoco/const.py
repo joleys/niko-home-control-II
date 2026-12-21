@@ -273,7 +273,7 @@ STREAM_TYPE_SUBSCRIBE = 'STREAM_SUB'
 STREAM_STALE_SECONDS = 180
 # How often the fallback watchdog checks for silent devices.
 STREAM_WATCHDOG_SECONDS = 60
-# Streams the integration starts itself (the "Start Live Stream" button, FOR EVALUATION).
+# Streams the integration starts itself (the "Start Live Stream" button).
 # They get their own id, so the controller's shared '<uuid>-EnergyData' streams are never touched.
 STREAM_OWN_ID_PREFIX = 'ha-'
 # How long a stream we start runs before the controller stops it by itself (end_time).

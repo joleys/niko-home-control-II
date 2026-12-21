@@ -387,7 +387,7 @@ This is exposed as switch.
 
 __Remark:__ The totals are not available as they are not (yet) exposed by the API.
 
-__Remark:__ With the experimental [live streaming option](#options) enabled, the power sensors (including the
+__Remark:__ With the [live streaming option](#options) enabled, the power sensors (including the
 per-phase sensors) are updated from the controller's own streams instead of Report Instant Usage.
 
 ### NHC Zigbee Smart plug
@@ -697,10 +697,10 @@ Configure.
 * **Prefix device names with their Niko location**: names devices after their Niko location, so "Licht" in location
   "Keuken" becomes "Keuken Licht". Off by default. Names that already mention their location, devices without a
   location and names you set yourself in Home Assistant are left alone. Existing entity ids don't change.
-* **Live streaming of metering values (experimental)**: reads the live power values of Electricity/Battery Metering
+* **Live streaming of metering values**: reads the live power values of Electricity/Battery Metering
   modules (clamps) from the controller's own streams instead of Report Instant Usage. The integration only listens to
   these streams and never changes them. When a streamed clamp sends no values for 180 seconds, Report Instant Usage is
-  turned back on, with a warning in the log. Off by default; for evaluation.
+  turned back on, with a warning in the log. Off by default.
   Some controllers run no stream for a clamp, so the per-phase sensors stay unknown. For such a clamp the integration
   starts a stream of its own, about 30 seconds after connecting, under its own stream id (`ha-<device uuid>`). It runs
   for one hour and is renewed every 30 minutes, so it stops by itself when Home Assistant is gone. A clamp that the
@@ -744,7 +744,7 @@ The Electricity Metering module (with clamp), Energy Home, NHC Zigbee Smart plug
 report their power usage for 30 seconds when the "Report Instant Usage" is enabled. So as soon as it becomes disabled
 this integration re-enables it.
 
-With the experimental [live streaming option](#options) enabled, a clamp that is streamed keeps Report Instant Usage
+With the [live streaming option](#options) enabled, a clamp that is streamed keeps Report Instant Usage
 off. It is only re-enabled when the stream goes silent.
 
 ### I see "Class CocoXXX not found" in the log
