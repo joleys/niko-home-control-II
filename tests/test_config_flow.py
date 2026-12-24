@@ -213,6 +213,27 @@ def test_reconfigure_reports_a_token_that_does_not_work(password, check, error):
     update.assert_not_called()
 
 
+@pytest.mark.parametrize('username', ['hobby', 'touch-profile-uuid'])
+def test_reauthentication_asks_for_a_new_token(username):
+    flow = make_flow()
+    entry = SimpleNamespace(data={'host': 'nhc2.local', 'port': 8883, 'username': username, 'password': TOKEN})
+    validator = MagicMock()
+    validator.return_value.check_connection = AsyncMock(side_effect=[5, 0])
+    with patch.object(flow, '_get_reauth_entry', return_value=entry), \
+            patch.object(config_flow, 'CoCoLoginValidation', validator), \
+            patch.object(config_flow, 'update_data_and_reload') as update:
+        assert asyncio.run(flow.async_step_reauth(entry.data))['step_id'] == 'reauth_confirm'
+
+        refused = asyncio.run(flow.async_step_reauth_confirm(CREDENTIALS))
+        assert refused['errors'] == {'base': 'login_check_fail_5'}
+        update.assert_not_called()
+
+        result = asyncio.run(flow.async_step_reauth_confirm(CREDENTIALS))
+
+    assert result['reason'] == 'reauth_successful'
+    assert update.call_args.args[2] == {'host': 'nhc2.local', 'port': 8884, 'username': 'hobby', 'password': TOKEN}
+
+
 # --- options ---------------------------------------------------------------------
 
 def test_options_show_the_current_values_and_keep_the_import_settings():

@@ -14,7 +14,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 
-class NotAuthorisedRepairFlow(RepairsFlow):
+class TokenAboutToExpireRepairFlow(RepairsFlow):
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
         return await (self.async_step_confirm())
 
@@ -88,7 +88,7 @@ async def async_create_fix_flow(
         issue_id: str,
         data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
-    if issue_id == "not_authorised" or issue_id == "token_about_to_expire":
-        return NotAuthorisedRepairFlow()
+    if issue_id == "token_about_to_expire":
+        return TokenAboutToExpireRepairFlow()
     if issue_id == "migrate_to_token_auth":
         return MigrateToTokenAuthRepairFlow()

@@ -58,12 +58,25 @@
           "username": "The Hobby API always uses the profile 'hobby'.",
           "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authentication required",
+        "description": "We could not authenticate to **{host}** with the given credentials.\n\nProbably your Hobby API token has expired. Please retrieve a new token via the Connected Services in the Niko Home Control programming software.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "This controller was already added. You can only add it once.",
       "no_controller_found": "No controller was found.",
-      "reconfigure_successful": "Re-configuration was successful."
+      "reconfigure_successful": "Re-configuration was successful.",
+      "reauth_successful": "The new token was saved."
     },
     "error": {
       "no_controller_found": "Could not reach a controller at this address.",
@@ -77,30 +90,6 @@
     }
   },
   "issues": {
-    "not_authorised": {
-      "title": "Re-authentication required",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Re-authentication required",
-            "description": "We could not authenticate to **{host}** with the given credentials.\n\nProbably your Hobby API token has expired. Please retrieve a new token via the Connected Services in the Niko Home Control programming software.",
-            "data": {
-              "username": "Username",
-              "password": "Password"
-            }
-          }
-        },
-        "error": {
-          "login_check_fail_1": "Connection refused - incorrect protocol version",
-          "login_check_fail_2": "Connection refused - invalid client identifier",
-          "login_check_fail_3": "Connection refused - server unavailable",
-          "login_check_fail_4": "Connection refused - bad username or password",
-          "login_check_fail_5": "Connection refused - not authorised",
-          "login_check_fail_100": "No answer from the controller. Check that it is online and reachable.",
-          "password_not_a_token": "The password entered is not a valid token"
-        }
-      }
-    },
     "token_about_to_expire": {
       "title": "Token about to expire",
       "fix_flow": {

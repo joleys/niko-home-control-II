@@ -1,5 +1,6 @@
 """Config flow to configure component."""
 import asyncio
+from collections.abc import Mapping
 from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
@@ -173,6 +174,37 @@ class Nhc2FlowHandler(config_entries.ConfigFlow):
             data_schema=REAUTH_SCHEMA
         )
 
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]):
+        """The controller refused the token."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None):
+        """Ask for a new token."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            errors = await _check_token(entry.data[CONF_HOST], user_input[CONF_PASSWORD])
+            if not errors:
+                self._store_token(entry, user_input[CONF_PASSWORD])
+                return self.async_abort(reason="reauth_successful")
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            errors=errors,
+            description_placeholders={"host": entry.data[CONF_HOST]},
+            data_schema=REAUTH_SCHEMA
+        )
+
+    def _store_token(self, entry: config_entries.ConfigEntry, token: str) -> None:
+        update_data_and_reload(self.hass, entry, {
+            **entry.data,
+            # Entries that still use a touch profile switch to the Hobby API here
+            CONF_USERNAME: DEFAULT_USERNAME,
+            CONF_PORT: DEFAULT_PORT,
+            CONF_PASSWORD: token,
+        })
+
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None):
         """Enter a new token for a controller that is already set up."""
         entry = self._get_reconfigure_entry()
@@ -181,13 +213,7 @@ class Nhc2FlowHandler(config_entries.ConfigFlow):
         if user_input is not None:
             errors = await _check_token(entry.data[CONF_HOST], user_input[CONF_PASSWORD])
             if not errors:
-                update_data_and_reload(self.hass, entry, {
-                    **entry.data,
-                    # Entries that still use a touch profile switch to the Hobby API here
-                    CONF_USERNAME: DEFAULT_USERNAME,
-                    CONF_PORT: DEFAULT_PORT,
-                    CONF_PASSWORD: user_input[CONF_PASSWORD],
-                })
+                self._store_token(entry, user_input[CONF_PASSWORD])
                 return self.async_abort(reason="reconfigure_successful")
 
         placeholders = {"host": entry.data[CONF_HOST]}

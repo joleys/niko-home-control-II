@@ -723,6 +723,7 @@ You need:
   programming software and copy the token (a long text). You enter it as the password during the setup.
 
 The token is valid for one year. The integration shows a repair issue two weeks before it expires.
+When the controller refuses the token, Home Assistant asks you to enter a new one.
 
 ### Installation
 
