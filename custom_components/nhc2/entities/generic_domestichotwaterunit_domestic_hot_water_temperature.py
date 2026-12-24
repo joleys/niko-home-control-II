@@ -2,7 +2,7 @@ from homeassistant.components.number import NumberEntity, NumberDeviceClass
 from homeassistant.const import UnitOfTemperature
 
 from ..nhccoco.devices.generic_domestichotwaterunit import CocoGenericDomestichotwaterunit
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericDomestichotwaterunitDomesticHotWaterTemperatureEntity(NHCBaseEntity, NumberEntity):

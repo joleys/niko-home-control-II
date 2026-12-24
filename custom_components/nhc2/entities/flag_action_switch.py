@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity
 
 from ..nhccoco.devices.flag_action import CocoFlagAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2FlagActionSwitchEntity(NHCBaseEntity, SwitchEntity):

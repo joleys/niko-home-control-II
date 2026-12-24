@@ -1,4 +1,5 @@
 """Support for Niko Home Control II - CoCo."""
+import asyncio
 import logging
 import ssl
 from pathlib import Path
@@ -8,9 +9,9 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT, \
     EVENT_HOMEASSISTANT_STOP
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.helpers import device_registry, issue_registry, entity_registry as er
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval, async_track_time_change
 
 from datetime import timedelta
@@ -19,12 +20,6 @@ from .config_flow import Nhc2FlowHandler  # noqa  pylint_disable=unused-import
 from .const import (
     DEFAULT_USERNAME,
     DOMAIN,
-    KEY_GATEWAY,
-    KEY_TOKEN_TIMER_CANCEL,
-    KEY_STATISTICS_TIMER_CANCEL,
-    KEY_MEASUREMENTS_CLIENT,
-    KEY_STATISTICS_COORDINATOR,
-    KEY_RELOAD_SNAPSHOT,
     BRAND,
     CONF_ENABLE_STATISTICS,
     CONF_ENABLE_STREAMING,
@@ -33,8 +28,11 @@ from .nhccoco.helpers import extract_versions
 from .nhccoco.const import MQTT_RC_CODES
 from .nhccoco.coco import CoCo
 from .nhccoco.measurements_client import MeasurementsClient
-from .statistics_coordinator import StatisticsCoordinator
+from .coordinator import StatisticsCoordinator
+from .connection import AUTH_FAILURES, async_connect
+from .data import Nhc2ConfigEntry, Nhc2Data
 from .hobbytoken import HobbyToken
+from .services import async_setup_services
 from .hub import async_controller_identifiers
 from .entry_reload import reload_relevant
 
@@ -85,6 +83,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_setup(hass, config):
     """Set up the NHC2 CoCo component."""
+    async_setup_services(hass)
+
     conf = config.get(DOMAIN)
 
     if conf is None:
@@ -129,41 +129,20 @@ FORWARD_PLATFORMS = (
     "update",
 )
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
-    for platform in FORWARD_PLATFORMS:
-        hass.add_job(
-            hass.config_entries.async_forward_entry_unload(entry, platform)
-        )
-    coco: CoCo = hass.data[KEY_GATEWAY][entry.entry_id]
-    if coco:
-        coco.disconnect()
-    
-    # Shutdown statistics coordinator if it exists
-    if KEY_STATISTICS_COORDINATOR in hass.data and entry.entry_id in hass.data[KEY_STATISTICS_COORDINATOR]:
-        coordinator: StatisticsCoordinator = hass.data[KEY_STATISTICS_COORDINATOR][entry.entry_id]
-        await coordinator.async_shutdown()
-    
-    # Close measurements client if it exists
-    if KEY_MEASUREMENTS_CLIENT in hass.data and entry.entry_id in hass.data[KEY_MEASUREMENTS_CLIENT]:
-        client: MeasurementsClient = hass.data[KEY_MEASUREMENTS_CLIENT][entry.entry_id]
-        await client.close()
-    
-    if entry.entry_id in hass.data.get(KEY_TOKEN_TIMER_CANCEL, {}):
-        existing_cancel = hass.data[KEY_TOKEN_TIMER_CANCEL][entry.entry_id]
-        if existing_cancel:
-            existing_cancel()
-            hass.data[KEY_TOKEN_TIMER_CANCEL][entry.entry_id] = None
+async def async_unload_entry(hass: HomeAssistant, entry: Nhc2ConfigEntry) -> bool:
+    """Unload a controller. Timers are cancelled by the entry itself."""
+    if not await hass.config_entries.async_unload_platforms(entry, FORWARD_PLATFORMS):
+        return False
 
-    if entry.entry_id in hass.data.get(KEY_STATISTICS_TIMER_CANCEL, {}):
-        existing_cancel = hass.data[KEY_STATISTICS_TIMER_CANCEL][entry.entry_id]
-        if existing_cancel:
-            existing_cancel()
-            hass.data[KEY_STATISTICS_TIMER_CANCEL][entry.entry_id] = None
+    # Waits for the threads of the gateway
+    await hass.async_add_executor_job(entry.runtime_data.gateway.disconnect)
+    await entry.runtime_data.statistics_coordinator.async_shutdown()
 
     return True
 
-async def async_setup_entry(hass, entry):
-    token_timer_cancel = None
+
+async def async_setup_entry(hass: HomeAssistant, entry: Nhc2ConfigEntry) -> bool:
+    """Connect to a controller and create its entities."""
     if entry.data[CONF_USERNAME] != DEFAULT_USERNAME:
         issue_registry.async_create_issue(
                     hass,
@@ -189,21 +168,13 @@ async def async_setup_entry(hass, entry):
                         data={'entry': entry}
                 )
 
-        token_timer_cancel = async_track_time_interval(hass, check_token_expiration, timedelta(days=1), cancel_on_shutdown=True)
-
-    """Create an NHC2 gateway."""
-    coco = CoCo(
-        address=entry.data[CONF_HOST],
-        username=entry.data[CONF_USERNAME],
-        password=entry.data[CONF_PASSWORD],
-        port=entry.data[CONF_PORT] if CONF_PORT in entry.data else 8884,
-        # Read live clamp values from the controller's own streams
-        listen_to_streams=entry.options.get(CONF_ENABLE_STREAMING, False)
-    )
+        entry.async_on_unload(
+            async_track_time_interval(hass, check_token_expiration, timedelta(days=1), cancel_on_shutdown=True)
+        )
 
     async def on_hass_stop(event):
         """Close connection when hass stops."""
-        coco.disconnect()
+        await hass.async_add_executor_job(coco.disconnect)
 
     def process_sysinfo(dev_reg):
         def do_process_sysinfo(nhc2_sysinfo):
@@ -224,46 +195,6 @@ async def async_setup_entry(hass, entry):
             hass.add_job(get_or_create_device())
 
         return do_process_sysinfo
-
-    def reload_entities():
-        def do_reload_entities():
-            if coco.entries_initialized:
-                for platform in FORWARD_PLATFORMS:
-                    hass.add_job(
-                        hass.config_entries.async_forward_entry_unload(entry, platform)
-                    )
-
-            hass.add_job(
-                hass.config_entries.async_forward_entry_setups(entry, FORWARD_PLATFORMS)
-            )
-
-        return do_reload_entities
-
-    def on_connection_refused(connection_result):
-        # Possible values for connection_result:
-        # 1: Connection refused - incorrect protocol version
-        # 2: Connection refused - invalid client identifier
-        # 3: Connection refused - server unavailable
-        # 4: Connection refused - bad username or password
-        # 5: Connection refused - not authorised
-
-        _LOGGER.error(MQTT_RC_CODES[connection_result])
-
-        if connection_result in (4, 5):
-            coco.disconnect()
-            issue_registry.create_issue(
-                hass,
-                DOMAIN,
-                "not_authorised",
-                is_fixable=True,
-                severity=issue_registry.IssueSeverity.CRITICAL,
-                translation_key="not_authorised",
-                data={'entry': entry}
-            )
-
-    hass.data.setdefault(KEY_GATEWAY, {})[entry.entry_id] = coco
-    hass.data.setdefault(KEY_TOKEN_TIMER_CANCEL, {})[entry.entry_id] = token_timer_cancel 
-    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_hass_stop)
 
     # Create SSL context for REST API (done outside event loop to avoid blocking I/O)
     async def create_ssl_context():
@@ -288,7 +219,17 @@ async def async_setup_entry(hass, entry):
         port=443,
         ssl_context=ssl_context
     )
-    hass.data.setdefault(KEY_MEASUREMENTS_CLIENT, {})[entry.entry_id] = measurements_client
+
+    coco = CoCo(
+        address=entry.data[CONF_HOST],
+        username=entry.data[CONF_USERNAME],
+        password=entry.data[CONF_PASSWORD],
+        port=entry.data[CONF_PORT] if CONF_PORT in entry.data else 8884,
+        # Read live clamp values from the controller's own streams
+        listen_to_streams=entry.options.get(CONF_ENABLE_STREAMING, False)
+    )
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_hass_stop))
 
     # Initialize statistics coordinator for fetching and importing measurements
     statistics_coordinator = StatisticsCoordinator(
@@ -297,27 +238,49 @@ async def async_setup_entry(hass, entry):
         measurements_client=measurements_client,
         config_entry=entry
     )
-    hass.data.setdefault(KEY_STATISTICS_COORDINATOR, {})[entry.entry_id] = statistics_coordinator
+
+    # The platforms and the update listener use this, so set it before connecting
+    entry.runtime_data = Nhc2Data(
+        gateway=coco,
+        statistics_coordinator=statistics_coordinator,
+        reload_snapshot=reload_relevant(entry),
+    )
 
     dev_reg = device_registry.async_get(hass)
     coco.set_systeminfo_callback(process_sysinfo(dev_reg))
     
-    # Setup devices list callback that also triggers statistics import
-    def devices_list_callback_with_stats():
-        """Callback when devices list is loaded."""
-        reload_entities()()
-        
-        # After devices are loaded, start importing statistics
-        # Do this in the background to not block device initialization
-        async def start_statistics_import():
-            await statistics_coordinator.async_setup()
-            
-        hass.create_task(start_statistics_import())
-    
-    coco.set_devices_list_callback(devices_list_callback_with_stats)
+    # A new devices list replaces the device instances, so the entities are created again.
+    # The lock keeps a list that arrives during the setup, or during another reload, waiting.
+    platforms_lock = asyncio.Lock()
+
+    async def reload_platforms() -> None:
+        async with platforms_lock:
+            if entry.state is not ConfigEntryState.LOADED:
+                return
+            if await hass.config_entries.async_unload_platforms(entry, FORWARD_PLATFORMS):
+                await hass.config_entries.async_forward_entry_setups(entry, FORWARD_PLATFORMS)
+        await statistics_coordinator.async_setup()
+
+    @callback
+    def on_devices_list() -> None:
+        hass.async_create_task(reload_platforms())
+
+    @callback
+    def on_refused(code: int) -> None:
+        """The controller refused a reconnect."""
+        _LOGGER.error(MQTT_RC_CODES[code])
+        if code in AUTH_FAILURES:
+            # The token expired or was revoked: stop trying and ask for a new one
+            hass.async_add_executor_job(coco.disconnect)
+            entry.async_start_reauth(hass)
 
     _LOGGER.debug('Connecting to %s', entry.data[CONF_HOST])
-    coco.connect(on_connection_refused)
+    async with platforms_lock:
+        await async_connect(hass, coco, on_devices_list, on_refused)
+        await hass.config_entries.async_forward_entry_setups(entry, FORWARD_PLATFORMS)
+
+    # Import statistics in the background to not block device initialization
+    hass.async_create_task(statistics_coordinator.async_setup())
 
     # Schedule periodic statistics updates at 2 minutes past each hour
     # Only if statistics are enabled
@@ -326,60 +289,29 @@ async def async_setup_entry(hass, entry):
             """Periodic task to update statistics."""
             await statistics_coordinator.async_import_recent_data()
 
-        # Cancel any existing statistics timer before starting a new one
-        if entry.entry_id in hass.data.get(KEY_STATISTICS_TIMER_CANCEL, {}):
-            existing_cancel = hass.data[KEY_STATISTICS_TIMER_CANCEL][entry.entry_id]
-            if existing_cancel:
-                existing_cancel()
-
-        statistics_timer_cancel = async_track_time_change(
+        entry.async_on_unload(async_track_time_change(
             hass,
             update_statistics_periodically,
             hour=None,  # Every hour
             minute=2,   # At 2 minutes past the hour
             second=0
-        )
-        hass.data.setdefault(KEY_STATISTICS_TIMER_CANCEL, {})[entry.entry_id] = statistics_timer_cancel
+        ))
     else:
         _LOGGER.debug("Periodic statistics updates disabled")
     
-    # Listen for options updates; remember what this setup used so internal
-    # bookkeeping writes don't trigger a reload
-    hass.data.setdefault(KEY_RELOAD_SNAPSHOT, {})[entry.entry_id] = reload_relevant(entry)
     entry.async_on_unload(entry.add_update_listener(async_options_updated))
     
-    # Register service for manual statistics import
-    async def handle_import_statistics(call):
-        """Handle the import_statistics service call."""
-        coordinator = hass.data[KEY_STATISTICS_COORDINATOR][entry.entry_id]
-        if coordinator:
-            import_type = call.data.get("import_type", "recent")
-            
-            if import_type in ["both", "longterm"]:
-                await coordinator.async_import_longterm_data()
-                _LOGGER.info("Long term statistics import completed")
-            
-            if import_type in ["both", "recent"]:
-                await coordinator.async_import_recent_data()
-                _LOGGER.info("Recent statistics update completed")
-                
-            _LOGGER.info("Manual statistics import completed (type: %s)", import_type)
-        else:
-            _LOGGER.error("Statistics coordinator not available")
-
-    hass.services.async_register(DOMAIN, "import_statistics", handle_import_statistics)
-
     return True
 
 
-async def async_options_updated(hass: HomeAssistant, entry: ConfigEntry):
+async def async_options_updated(hass: HomeAssistant, entry: Nhc2ConfigEntry) -> None:
     """Reload the entry when its data or user-facing options changed.
 
     This listener is the only place that reloads the entry after an update: flows
     and repairs only update it (see entry_reload.py). Options the integration
     writes for itself, like the historical-import flag, need no reload.
     """
-    if hass.data.get(KEY_RELOAD_SNAPSHOT, {}).get(entry.entry_id) == reload_relevant(entry):
+    if entry.runtime_data.reload_snapshot == reload_relevant(entry):
         _LOGGER.debug("Only internal options changed, not reloading")
         return
 

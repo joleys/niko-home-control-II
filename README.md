@@ -55,8 +55,8 @@ This action is exposed as a light.
 #### Services
 
 The integration exposes a service to set the brightness of a light. This can be used to set the brightness without
-turning the lights on. For instance if you want your lights to have a certain brightness at night. See Developer Tools →
-Services → Niko Home Control II: Set brightness for light.
+turning the lights on. For instance if you want your lights to have a certain brightness at night. See
+[Set brightness for light](#set-brightness-for-light).
 
 ### NHC Fan Action
 
@@ -670,9 +670,62 @@ __Remark:__ This device is not documented/supported by Niko.
 * Sonos Speaker
 * Bose Speaker
 
+## Service actions
+
+### Set brightness for light
+
+`nhc2.set_light_brightness` sets the brightness of a light without turning it on.
+
+* `target` (required): one or more light entities of this integration that support brightness.
+* `light_brightness` (required): the brightness as a percentage, from 0 to 100.
+
+```yaml
+action: nhc2.set_light_brightness
+target:
+  entity_id: light.living_room
+data:
+  light_brightness: 30
+```
+
+### Set color for light
+
+`nhc2.set_light_color` sets the color of a light.
+
+* `target` (required): one or more light entities of this integration that support color.
+* `light_color` (required): the color as a list of three numbers from 0 to 255: red, green and blue. The brightness of
+  the light follows from the color, so a dark color also dims the light.
+
+```yaml
+action: nhc2.set_light_color
+target:
+  entity_id: light.living_room
+data:
+  light_color: [255, 160, 60]
+```
+
+### Import statistics
+
+`nhc2.import_statistics` imports measurements as statistics, see [Statistics Import](#service).
+
 ## How to get it running
 
 Note: Make sure you have a recent version of Home Assistant!
+
+### Before you start
+
+You need:
+
+* A Niko Home Control II installation with a connected controller or wireless smart hub, on the same network as Home
+  Assistant.
+* The IP address or hostname of the controller. If you use an IP address, make sure it does not change, for instance
+  with a DHCP reservation in your router.
+* A token for the Niko Hobby API. Activate the *Hobby API* under *Connected Services* in the Niko Home Control
+  programming software and copy the token (a long text). You enter it as the password during the setup.
+
+The token is valid for one year. The integration shows a repair issue two weeks before it expires.
+When the controller refuses the token, Home Assistant asks you to enter a new one.
+
+### Installation
 
 This integration is not part of the default Home Assistant installation.
 
@@ -687,6 +740,16 @@ Once this is done you can install the integration in Home Assistant:
 1. Go to Settings → Devices & Services Integrations
 2. Add an integration, search for Niko Home Control II, and click on it
 3. Follow the wizard
+
+## Removing the integration
+
+1. Go to Settings → Devices & Services → Niko Home Control II.
+2. Click the three dots next to your controller and select **Delete**. This also removes its devices and entities.
+3. To remove the code as well, open HACS, select **Niko Home Control II**, choose **Remove** and restart Home Assistant.
+
+If you don't use the Hobby API for anything else, you can deactivate it under *Connected Services* in the Niko Home
+Control programming software. Imported statistics stay in Home Assistant. You can delete them in Developer Tools →
+Statistics.
 
 ## Options
 
@@ -811,6 +874,8 @@ The integration also exposes a service to manually import statistics which you c
   * `recent` - Import only recent data (default)
   * `longterm` - Import only long term data (see above warning)
   * `both` - Import both long term and recent data (see above warning)
+* `config_entry_id` (optional): The controller to import from. By default, statistics are imported for all your
+  controllers.
 
 **Example**:
 ```yaml

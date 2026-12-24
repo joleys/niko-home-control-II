@@ -2,7 +2,7 @@ from homeassistant.components.light import LightEntity, ColorMode, ATTR_BRIGHTNE
 from homeassistant.exceptions import HomeAssistantError
 
 from ..nhccoco.devices.relay_action import CocoRelayAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2RelayActionLightEntity(NHCBaseEntity, LightEntity):

@@ -2,58 +2,103 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to your Niko Connected Controller II",
-        "description": "Configuring controller **{host}**.\n\nThere are 2 ways to authenticate:\n1. Activate the 'Niko Hobby API' in the Connected Services through the Niko Home Control programming software.\n2. Use a touchscreen profile.\n\n'Niko Hobby API' is the easiest method, but you will need to reauthenticate once a year. Touchscreen profiles can be created in the 'Niko Home Control programming software' under Dashboard → Touchscreens.",
+        "title": "Connect to your installation",
+        "description": "Configuring controller **{host}**.\n\nActivate the 'Niko Hobby API' in the Connected Services through the Niko Home Control programming software.\n",
         "data": {
-          "username": "Profile",
-          "password": "Password",
-          "switches_as_lights": "Import switches (relays) as lights"
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
         }
       },
       "host": {
-        "title": "Choose a Niko Connected Controller II",
-        "description": "If you use an IP address, make sure it does not change.",
-        "data": {
-          "host": "Controller"
-        }
-      },
-      "manual_host": {
-        "title": "Niko Connected Controller II",
-        "description": "Provide the host or IP address for the Niko Connected Controller II. If you use an IP address, make sure it does not change.",
+        "title": "Connect to your installation",
+        "description": "Provide the host or IP address for the Niko Home Control installation. If you use an IP address, make sure it does not change.",
         "data": {
           "host": "Address/IP"
+        },
+        "data_description": {
+          "host": "For example 192.168.1.50. Home Assistant must be able to reach this address."
         }
       },
       "statistics_options": {
         "title": "Statistics Configuration",
-        "description": "Configure how measurements should be retrieved from your controller **{host}**.\n\n**Enable Statistics**: Periodically retrieves measurement data via REST API and imports as statistics.\n\n**Import Statistics**: One-time import of long term data (up to 10 years back as daily aggregates, last two months as hourlies).\n\n**Note**: Long term import can take some time depending on how much data is available. Recent data will be updated automatically every hour if statistics are enabled.",
+        "description": "Configure how measurements should be retrieved from your controller **{host}**.\n\n**Enable statistics**: Periodically retrieves measurement data via REST API and imports as statistics.\n\n**Import statistics**: One-time import of long term data (up to 10 years back as daily aggregates, last two months as hourlies).\n\n**Note**: Long term import can take some time depending on how much data is available. Recent data will be updated automatically every hour if statistics are enabled.",
         "data": {
           "enable_statistics": "Enable statistics",
           "import_statistics": "Import statistics"
+        },
+        "data_description": {
+          "enable_statistics": "Retrieve energy, gas and water measurements every hour and import them as statistics.",
+          "import_statistics": "Import up to 10 years of existing measurements once, after the setup. Only choose this if these statistics are not in Home Assistant yet."
+        }
+      },
+      "reconfigure": {
+        "title": "Update your configuration",
+        "description": "Reconfiguring controller **{host}**.\n\nYour current Hobby API token will expire on **{expiration}**\n",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
+        }
+      },
+      "reconfigure_use_token": {
+        "title": "Update your configuration",
+        "description": "Reconfiguring controller **{host}**.\n\nDue to upcoming cybersecurity regulations, it will no longer be possible to control you Niko Home Control setup using username/password from version 2.23 onwards. Please switch to token-based authentication.\n\nA Hobby API token can be retrieved via the Connected Services section in the Niko Home Control programming software.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authentication required",
+        "description": "We could not authenticate to **{host}** with the given credentials.\n\nProbably your Hobby API token has expired. Please retrieve a new token via the Connected Services in the Niko Home Control programming software.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "This controller and profile was already added. You can only add it once.",
-      "no_controller_found": "No controller was found."
+      "single_instance_allowed": "This controller was already added. You can only add it once.",
+      "no_controller_found": "No controller was found.",
+      "reconfigure_successful": "Re-configuration was successful.",
+      "reauth_successful": "The new token was saved."
     },
     "error": {
+      "no_controller_found": "Could not reach a controller at this address.",
       "login_check_fail_1": "Connection refused - incorrect protocol version",
       "login_check_fail_2": "Connection refused - invalid client identifier",
       "login_check_fail_3": "Connection refused - server unavailable",
       "login_check_fail_4": "Connection refused - bad username or password",
-      "login_check_fail_5": "Connection refused - not authorised"
+      "login_check_fail_5": "Connection refused - not authorised",
+      "login_check_fail_100": "No answer from the controller. Check that it is online and reachable.",
+      "password_not_a_token": "The password entered is not a valid token"
     }
   },
   "issues": {
-    "not_authorised": {
-      "title": "Authentication failed",
+    "token_about_to_expire": {
+      "title": "Token about to expire",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Authentication failed",
-            "description": "We could not authenticate with the given credentials.\n\nProbably your Niko Hobby API has expired. Please retrieve a new password via the Connected Services in the Niko Home Control programming software.\n\nHome Assistant will be restarted afterwards.",
+            "title": "Token about to expire",
+            "description": "Your token is about to expire (**{expiration}**). Please retrieve a new Hobby API token via the Connected Services in the Niko Home Control programming software.",
             "data": {
+              "username": "Username",
               "password": "Password"
             }
           }
@@ -63,7 +108,33 @@
           "login_check_fail_2": "Connection refused - invalid client identifier",
           "login_check_fail_3": "Connection refused - server unavailable",
           "login_check_fail_4": "Connection refused - bad username or password",
-          "login_check_fail_5": "Connection refused - not authorised"
+          "login_check_fail_5": "Connection refused - not authorised",
+          "login_check_fail_100": "No answer from the controller. Check that it is online and reachable.",
+          "password_not_a_token": "The password entered is not a valid token"
+        }
+      }
+    },
+    "migrate_to_token_auth": {
+      "title": "Migrate to token-based authentication",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Migrate to token-based authentication",
+            "description": "Due to upcoming cybersecurity regulations, it will no longer be possible to control you Niko Home Control setup using username/password from version 2.23 onwards. Please switch to token-based authentication.\n\nA Hobby API token can be retrieved via the Connected Services section in the Niko Home Control programming software.",
+            "data": {
+              "username": "Username",
+              "password": "Password"
+            }
+          }
+        },
+        "error": {
+          "login_check_fail_1": "Connection refused - incorrect protocol version",
+          "login_check_fail_2": "Connection refused - invalid client identifier",
+          "login_check_fail_3": "Connection refused - server unavailable",
+          "login_check_fail_4": "Connection refused - bad username or password",
+          "login_check_fail_5": "Connection refused - not authorised",
+          "login_check_fail_100": "No answer from the controller. Check that it is online and reachable.",
+          "password_not_a_token": "The password entered is not a valid token"
         }
       }
     }
@@ -72,11 +143,16 @@
     "step": {
       "init": {
         "title": "Integration Options",
-        "description": "Configure statistics settings.\n\n**Enable Statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.\n\n**Prefix device names with location**: Name devices \"Keuken Licht\" instead of \"Licht\". Names that already mention their location are left alone. Existing entity ids do not change.\n\n**Live streaming**: Read live power values of Electricity/Battery Metering modules (including the power per phase) and the digital P1 meter from live streams instead of Report Instant Usage. Falls back to Report Instant Usage when the stream stops.",
+        "description": "Configure statistics settings.\n\n**Enable statistics**: Toggle to enable or disable data retrieval. Changes take effect immediately.\n\n**Prefix device names with location**: Name devices \"Keuken Licht\" instead of \"Licht\". Names that already mention their location are left alone. Existing entity ids do not change.\n\n**Live streaming**: Read live power values of Electricity/Battery Metering modules (including the power per phase) and the digital P1 meter from live streams instead of Report Instant Usage. Falls back to Report Instant Usage when the stream stops.",
         "data": {
           "enable_statistics": "Enable statistics",
           "prefix_location_in_device_name": "Prefix device names with their Niko location",
           "enable_streaming": "Live streaming of metering values"
+        },
+        "data_description": {
+          "enable_statistics": "Retrieve energy, gas and water measurements every hour and import them as statistics.",
+          "prefix_location_in_device_name": "Name devices after their Niko location too, for example 'Keuken Licht' instead of 'Licht'.",
+          "enable_streaming": "Read live values from the controller's streams. Required for the digital P1 meter."
         }
       }
     }

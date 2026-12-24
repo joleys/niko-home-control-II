@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.const import PERCENTAGE
 
 from ..nhccoco.devices.generic_fan import CocoGenericFan
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericFanHumidityEntity(NHCBaseEntity, SensorEntity):

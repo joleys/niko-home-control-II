@@ -7,6 +7,10 @@
         "data": {
           "username": "Gebruikersnaam",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De Hobby API gebruikt altijd het profiel 'hobby'.",
+          "password": "Het Hobby API-token: de lange tekst die je krijgt als je de Hobby API activeert bij Geconnecteerde services in de Niko Home Control programming software. Het is een jaar geldig."
         }
       },
       "host": {
@@ -14,6 +18,9 @@
         "description": "Geef de hostname of IP-adres op van je controller op. Als je een IP-adres gebruikt, zorg ervoor dat het statisch is en niet kan veranderen.",
         "data": {
           "host": "Adres/IP"
+        },
+        "data_description": {
+          "host": "Bijvoorbeeld 192.168.1.50. Home Assistant moet dit adres kunnen bereiken."
         }
       },
       "reconfigure": {
@@ -22,6 +29,10 @@
         "data": {
           "username": "Gebruikersnaam",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De Hobby API gebruikt altijd het profiel 'hobby'.",
+          "password": "Het Hobby API-token: de lange tekst die je krijgt als je de Hobby API activeert bij Geconnecteerde services in de Niko Home Control programming software. Het is een jaar geldig."
         }
       },
       "reconfigure_use_token": {
@@ -30,6 +41,10 @@
         "data": {
           "username": "Gebruikersnaam",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De Hobby API gebruikt altijd het profiel 'hobby'.",
+          "password": "Het Hobby API-token: de lange tekst die je krijgt als je de Hobby API activeert bij Geconnecteerde services in de Niko Home Control programming software. Het is een jaar geldig."
         }
       },
       "statistics_options": {
@@ -38,47 +53,43 @@
         "data": {
           "enable_statistics": "Statistieken inschakelen",
           "import_statistics": "Statistieken importeren"
+        },
+        "data_description": {
+          "enable_statistics": "Haal elk uur de metingen van energie, gas en water op en importeer ze als statistieken.",
+          "import_statistics": "Importeer na de configuratie eenmalig tot 10 jaar bestaande metingen. Kies dit alleen als deze statistieken nog niet in Home Assistant staan."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw aanmelden vereist",
+        "description": "We konden niet aanmelden bij **{host}**\n\nVermoedelijk is je Niko Hobby API wachtwoord verlopen. Haal een nieuw wachtwoord op via Geconnecteerde Services in de Niko Home Control programmeer software.",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De Hobby API gebruikt altijd het profiel 'hobby'.",
+          "password": "Het Hobby API-token: de lange tekst die je krijgt als je de Hobby API activeert bij Geconnecteerde services in de Niko Home Control programming software. Het is een jaar geldig."
         }
       }
     },
     "abort": {
       "single_instance_allowed": "Deze controller is reeds toegevoegd. Je kan deze geen 2 keer toevoegen.",
       "no_controller_found": "Geen controller gevonden.",
-      "reconfigure_successful": "Herconfiguratie geslaagd."
+      "reconfigure_successful": "Herconfiguratie geslaagd.",
+      "reauth_successful": "Het nieuwe token is opgeslagen."
     },
     "error": {
+      "no_controller_found": "Er is geen controller bereikbaar op dit adres.",
       "login_check_fail_1": "Verbinding geweigerd - onjuiste protocolversie",
       "login_check_fail_2": "Verbinding geweigerd - ongeldige client-ID",
       "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
       "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
       "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
+      "login_check_fail_100": "Geen antwoord van de controller. Controleer of hij online en bereikbaar is.",
       "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
     }
   },
   "issues": {
-    "not_authorised": {
-      "title": "Opnieuw aanmelden vereist",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Opnieuw aanmelden vereist",
-            "description": "We konden niet aanmelden bij **{host}**\n\nVermoedelijk is je Niko Hobby API wachtwoord verlopen. Haal een nieuw wachtwoord op via Geconnecteerde Services in de Niko Home Control programmeer software.",
-            "data": {
-              "username": "Gebruikersnaam",
-              "password": "Wachtwoord"
-            }
-          }
-        },
-        "error": {
-          "login_check_fail_1": "Verbinding geweigerd - onjuiste protocolversie",
-          "login_check_fail_2": "Verbinding geweigerd - ongeldige client-ID",
-          "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
-          "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
-          "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
-          "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
-        }
-      }
-    },
     "token_about_to_expire": {
       "title": "Je token gaat binnenkort verlopen",
       "fix_flow": {
@@ -98,6 +109,7 @@
           "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
           "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
           "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
+          "login_check_fail_100": "Geen antwoord van de controller. Controleer of hij online en bereikbaar is.",
           "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
         }
       }
@@ -121,6 +133,7 @@
           "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
           "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
           "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
+          "login_check_fail_100": "Geen antwoord van de controller. Controleer of hij online en bereikbaar is.",
           "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
         }
       }
@@ -135,6 +148,11 @@
           "enable_statistics": "Statistieken inschakelen",
           "prefix_location_in_device_name": "Toestelnamen laten voorafgaan door hun Niko-locatie",
           "enable_streaming": "Live streaming van meetwaarden"
+        },
+        "data_description": {
+          "enable_statistics": "Haal elk uur de metingen van energie, gas en water op en importeer ze als statistieken.",
+          "prefix_location_in_device_name": "Neem ook de Niko-locatie op in de naam van een toestel, bijvoorbeeld 'Keuken Licht' in plaats van 'Licht'.",
+          "enable_streaming": "Lees live waarden uit de streams van de controller. Nodig voor de digitale P1-meter."
         }
       }
     }

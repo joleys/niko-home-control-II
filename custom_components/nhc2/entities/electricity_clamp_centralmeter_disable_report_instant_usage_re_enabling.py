@@ -1,5 +1,5 @@
 from ..nhccoco.devices.electricity_clamp_centralmeter import CocoElectricityClampCentralmeter
-from .nhc_entity import NHCDisableReportInstantUsageReEnablingEntity
+from ..entity import NHCDisableReportInstantUsageReEnablingEntity
 
 
 class Nhc2ElectricityClampCentralmeterDisableReportInstantUsageReEnablingEntity(

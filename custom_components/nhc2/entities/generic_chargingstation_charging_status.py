@@ -1,7 +1,7 @@
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 
 from ..nhccoco.devices.generic_chargingstation import CocoGenericChargingstation
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericChargingstationChargingStatusEntity(NHCBaseEntity, SensorEntity):

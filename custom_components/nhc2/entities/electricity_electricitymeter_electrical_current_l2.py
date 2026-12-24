@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, Sen
 from homeassistant.const import UnitOfElectricCurrent
 
 from ..nhccoco.devices.nhc_electricitymeter import CocoNhcElectricitymeter
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ElectricityElectricitymeterElectricalCurrentL2Entity(NHCBaseEntity, SensorEntity):

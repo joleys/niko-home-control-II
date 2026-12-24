@@ -1,7 +1,7 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity
 
 from ..nhccoco.devices.comfort_action import CocoComfortAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ComfortActionBasicStateEntity(NHCBaseEntity, BinarySensorEntity):

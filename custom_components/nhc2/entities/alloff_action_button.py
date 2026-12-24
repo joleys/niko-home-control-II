@@ -1,7 +1,7 @@
 from homeassistant.components.button import ButtonEntity
 
 from ..nhccoco.devices.alloff_action import CocoAlloffAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2AlloffActionButtonEntity(NHCBaseEntity, ButtonEntity):

@@ -8,7 +8,7 @@ from ..nhccoco.const import PROPERTY_OPERATION_MODE_VALUE_HEATING, PROPERTY_OPER
     PROPERTY_PROGRAM_VALUE_DAY, PROPERTY_PROGRAM_VALUE_ECO, PROPERTY_PROGRAM_VALUE_NIGHT
 
 from ..nhccoco.devices.hvacthermostat_hvac import CocoHvacthermostatHvac
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2HvacthermostatHvacClimateEntity(NHCBaseEntity, ClimateEntity):

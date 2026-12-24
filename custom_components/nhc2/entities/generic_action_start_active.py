@@ -1,7 +1,7 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity
 
 from ..nhccoco.devices.generic_action import CocoGenericAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericActionStartActiveEntity(NHCBaseEntity, BinarySensorEntity):

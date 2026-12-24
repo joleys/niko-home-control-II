@@ -1,7 +1,7 @@
 from homeassistant.components.cover import CoverEntity, CoverDeviceClass, CoverEntityFeature, ATTR_POSITION
 
 from ..nhccoco.devices.garagedoor_action import CocoGaragedoorAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GaragedoorActionCoverEntity(NHCBaseEntity, CoverEntity):

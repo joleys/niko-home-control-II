@@ -1,7 +1,7 @@
 from homeassistant.components.select import SelectEntity
 
 from ..nhccoco.devices.generic_domestichotwaterunit import CocoGenericDomestichotwaterunit
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericDomestichotwaterunitProgramEntity(NHCBaseEntity, SelectEntity):

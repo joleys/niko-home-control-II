@@ -1,10 +1,4 @@
 DOMAIN = 'nhc2'
-KEY_GATEWAY = 'nhc2_gateway'
-KEY_TOKEN_TIMER_CANCEL = 'nhc2_token_timer_cancel'
-KEY_STATISTICS_TIMER_CANCEL = 'nhc2_statistics_timer_cancel'
-KEY_MEASUREMENTS_CLIENT = 'nhc2_measurements_client'
-KEY_STATISTICS_COORDINATOR = 'nhc2_statistics_coordinator'
-KEY_RELOAD_SNAPSHOT = 'nhc2_reload_snapshot'
 BRAND = 'Niko'
 
 DEFAULT_USERNAME = 'hobby'

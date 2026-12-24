@@ -3,7 +3,7 @@ from datetime import time
 from homeassistant.components.time import TimeEntity
 
 from ..nhccoco.devices.generic_chargingstation import CocoGenericChargingstation
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericChargingstationTargetTimeEntity(NHCBaseEntity, TimeEntity):

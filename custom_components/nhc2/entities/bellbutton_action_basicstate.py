@@ -1,7 +1,7 @@
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 
 from ..nhccoco.devices.bellbutton_action import CocoBellbuttonAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2BellbuttonActionBasicStateEntity(NHCBaseEntity, SensorEntity):

@@ -2,7 +2,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
 
 from ..nhccoco.devices.dimmer_action import CocoDimmerAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2DimmerActionAlignedEntity(NHCBaseEntity, BinarySensorEntity):

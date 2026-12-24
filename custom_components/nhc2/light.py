@@ -1,11 +1,8 @@
 """Support for NHC2 lights."""
 import logging
 
-import voluptuous as vol
-
-from homeassistant.helpers import entity_platform
-
-from .nhccoco.coco import CoCo
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entities.color_action_light import Nhc2ColorActionLightEntity
 from .entities.relay_action_light import Nhc2RelayActionLightEntity
@@ -17,22 +14,21 @@ from .nhccoco.devices.dimmer_action import CocoDimmerAction
 from .nhccoco.devices.tunablewhite_action import CocoTunablewhiteAction
 from .nhccoco.devices.tunablewhiteandcolor_action import CocoTunablewhiteandcolorAction
 
-from .const import KEY_GATEWAY, SERVICE_SET_LIGHT_BRIGHTNESS, ATTR_LIGHT_BRIGHTNESS, SERVICE_SET_LIGHT_COLOR, \
-    ATTR_LIGHT_COLOR
+from .data import Nhc2ConfigEntry
 
 from .hub import async_get_hub
-
-KEY_ENTITY = 'nhc2_lights'
 
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass, config_entry, async_add_entities):
+async def async_setup_entry(
+        hass: HomeAssistant,
+        config_entry: Nhc2ConfigEntry,
+        async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     _LOGGER.info('Configuring lights')
 
-    hass.data.setdefault(KEY_ENTITY, {})[config_entry.entry_id] = []
-
-    gateway: CoCo = hass.data[KEY_GATEWAY][config_entry.entry_id]
+    gateway = config_entry.runtime_data.gateway
     hub = async_get_hub(hass, config_entry)
 
     device_instances = []
@@ -73,19 +69,3 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
             entities.append(Nhc2TunablewhiteandcolorActionLightEntity(device_instance, hub, gateway))
 
         async_add_entities(entities)
-
-    platform = entity_platform.async_get_current_platform()
-    platform.async_register_entity_service(
-        SERVICE_SET_LIGHT_BRIGHTNESS,
-        {
-            vol.Required(ATTR_LIGHT_BRIGHTNESS): vol.Range(0, 100)
-        },
-        '_service_set_light_brightness',
-    )
-    platform.async_register_entity_service(
-        SERVICE_SET_LIGHT_COLOR,
-        {
-            vol.Required(ATTR_LIGHT_COLOR): vol.All(vol.Coerce(list), vol.Length(min=3, max=3)),
-        },
-        '_service_set_light_color',
-    )

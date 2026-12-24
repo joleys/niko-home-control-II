@@ -1,26 +1,27 @@
 """Support for NHC2 time."""
 import logging
 
-from .nhccoco.coco import CoCo
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entities.generic_chargingstation_target_time import Nhc2GenericChargingstationTargetTimeEntity
 from .nhccoco.devices.generic_chargingstation import CocoGenericChargingstation
 
-from .const import KEY_GATEWAY
+from .data import Nhc2ConfigEntry
 
 from .hub import async_get_hub
-
-KEY_ENTITY = 'nhc2_times'
 
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass, config_entry, async_add_entities):
+async def async_setup_entry(
+        hass: HomeAssistant,
+        config_entry: Nhc2ConfigEntry,
+        async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     _LOGGER.info('Configuring time')
 
-    hass.data.setdefault(KEY_ENTITY, {})[config_entry.entry_id] = []
-
-    gateway: CoCo = hass.data[KEY_GATEWAY][config_entry.entry_id]
+    gateway = config_entry.runtime_data.gateway
     hub = async_get_hub(hass, config_entry)
 
     device_instances = gateway.get_device_instances(CocoGenericChargingstation)
