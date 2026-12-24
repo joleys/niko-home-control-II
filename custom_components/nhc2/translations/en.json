@@ -7,6 +7,10 @@
         "data": {
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
         }
       },
       "host": {
@@ -14,6 +18,9 @@
         "description": "Provide the host or IP address for the Niko Home Control installation. If you use an IP address, make sure it does not change.",
         "data": {
           "host": "Address/IP"
+        },
+        "data_description": {
+          "host": "For example 192.168.1.50. Home Assistant must be able to reach this address."
         }
       },
       "statistics_options": {
@@ -22,6 +29,10 @@
         "data": {
           "enable_statistics": "Enable statistics",
           "import_statistics": "Import statistics"
+        },
+        "data_description": {
+          "enable_statistics": "Retrieve energy, gas and water measurements every hour and import them as statistics.",
+          "import_statistics": "Import up to 10 years of existing measurements once, after the setup. Only choose this if these statistics are not in Home Assistant yet."
         }
       },
       "reconfigure": {
@@ -30,6 +41,10 @@
         "data": {
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
         }
       },
       "reconfigure_use_token": {
@@ -38,6 +53,10 @@
         "data": {
           "username": "Username",
           "password": "Password"
+        },
+        "data_description": {
+          "username": "The Hobby API always uses the profile 'hobby'.",
+          "password": "The Hobby API token: the long text shown when you activate the Hobby API under Connected Services in the Niko Home Control programming software. It is valid for one year."
         }
       }
     },
@@ -140,6 +159,11 @@
           "enable_statistics": "Enable statistics",
           "prefix_location_in_device_name": "Prefix device names with their Niko location",
           "enable_streaming": "Live streaming of metering values"
+        },
+        "data_description": {
+          "enable_statistics": "Retrieve energy, gas and water measurements every hour and import them as statistics.",
+          "prefix_location_in_device_name": "Name devices after their Niko location too, for example 'Keuken Licht' instead of 'Licht'.",
+          "enable_streaming": "Read live values from the controller's streams. Required for the digital P1 meter."
         }
       }
     }

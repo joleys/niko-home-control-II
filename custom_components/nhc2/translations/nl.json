@@ -7,6 +7,10 @@
         "data": {
           "username": "Gebruikersnaam",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De Hobby API gebruikt altijd het profiel 'hobby'.",
+          "password": "Het Hobby API-token: de lange tekst die je krijgt als je de Hobby API activeert bij Geconnecteerde services in de Niko Home Control programming software. Het is een jaar geldig."
         }
       },
       "host": {
@@ -14,6 +18,9 @@
         "description": "Geef de hostname of IP-adres op van je controller op. Als je een IP-adres gebruikt, zorg ervoor dat het statisch is en niet kan veranderen.",
         "data": {
           "host": "Adres/IP"
+        },
+        "data_description": {
+          "host": "Bijvoorbeeld 192.168.1.50. Home Assistant moet dit adres kunnen bereiken."
         }
       },
       "reconfigure": {
@@ -22,6 +29,10 @@
         "data": {
           "username": "Gebruikersnaam",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De Hobby API gebruikt altijd het profiel 'hobby'.",
+          "password": "Het Hobby API-token: de lange tekst die je krijgt als je de Hobby API activeert bij Geconnecteerde services in de Niko Home Control programming software. Het is een jaar geldig."
         }
       },
       "reconfigure_use_token": {
@@ -30,6 +41,10 @@
         "data": {
           "username": "Gebruikersnaam",
           "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "De Hobby API gebruikt altijd het profiel 'hobby'.",
+          "password": "Het Hobby API-token: de lange tekst die je krijgt als je de Hobby API activeert bij Geconnecteerde services in de Niko Home Control programming software. Het is een jaar geldig."
         }
       },
       "statistics_options": {
@@ -38,6 +53,10 @@
         "data": {
           "enable_statistics": "Statistieken inschakelen",
           "import_statistics": "Statistieken importeren"
+        },
+        "data_description": {
+          "enable_statistics": "Haal elk uur de metingen van energie, gas en water op en importeer ze als statistieken.",
+          "import_statistics": "Importeer na de configuratie eenmalig tot 10 jaar bestaande metingen. Kies dit alleen als deze statistieken nog niet in Home Assistant staan."
         }
       }
     },
@@ -140,6 +159,11 @@
           "enable_statistics": "Statistieken inschakelen",
           "prefix_location_in_device_name": "Toestelnamen laten voorafgaan door hun Niko-locatie",
           "enable_streaming": "Live streaming van meetwaarden"
+        },
+        "data_description": {
+          "enable_statistics": "Haal elk uur de metingen van energie, gas en water op en importeer ze als statistieken.",
+          "prefix_location_in_device_name": "Neem ook de Niko-locatie op in de naam van een toestel, bijvoorbeeld 'Keuken Licht' in plaats van 'Licht'.",
+          "enable_streaming": "Lees live waarden uit de streams van de controller. Nodig voor de digitale P1-meter."
         }
       }
     }
