@@ -1,26 +1,27 @@
 """Support for NHC2 media players."""
 import logging
 
-from .nhccoco.coco import CoCo
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entities.audiocontrol_action_mediaplayer import Nhc2AudiocontrolActionMediaPlayerEntity
 from .nhccoco.devices.audiocontrol_action import CocoAudiocontrolAction
 
-from .const import KEY_GATEWAY
+from .data import Nhc2ConfigEntry
 
 from .hub import async_get_hub
-
-KEY_ENTITY = 'nhc2_media_players'
 
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass, config_entry, async_add_entities):
+async def async_setup_entry(
+        hass: HomeAssistant,
+        config_entry: Nhc2ConfigEntry,
+        async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     _LOGGER.info('Configuring media players')
 
-    hass.data.setdefault(KEY_ENTITY, {})[config_entry.entry_id] = []
-
-    gateway: CoCo = hass.data[KEY_GATEWAY][config_entry.entry_id]
+    gateway = config_entry.runtime_data.gateway
     hub = async_get_hub(hass, config_entry)
 
     device_instances = gateway.get_device_instances(CocoAudiocontrolAction)

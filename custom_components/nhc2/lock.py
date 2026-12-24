@@ -1,28 +1,29 @@
 """Support for NHC2 locks."""
 import logging
 
-from .nhccoco.coco import CoCo
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entities.accesscontrol_action_lock import Nhc2AccesscontrolActionLockEntity
 from .entities.bellbutton_action_lock import Nhc2BellbuttonActionLockEntity
 from .nhccoco.devices.accesscontrol_action import CocoAccesscontrolAction
 from .nhccoco.devices.bellbutton_action import CocoBellbuttonAction
 
-from .const import KEY_GATEWAY
+from .data import Nhc2ConfigEntry
 
 from .hub import async_get_hub
-
-KEY_ENTITY = 'nhc2_locks'
 
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass, config_entry, async_add_entities):
+async def async_setup_entry(
+        hass: HomeAssistant,
+        config_entry: Nhc2ConfigEntry,
+        async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     _LOGGER.info('Configuring locks')
 
-    hass.data.setdefault(KEY_ENTITY, {})[config_entry.entry_id] = []
-
-    gateway: CoCo = hass.data[KEY_GATEWAY][config_entry.entry_id]
+    gateway = config_entry.runtime_data.gateway
     hub = async_get_hub(hass, config_entry)
 
     device_instances = gateway.get_device_instances(CocoAccesscontrolAction)

@@ -1,9 +1,10 @@
 """Support for NHC2 switches."""
 import logging
 
-from .entities.generic_chargingstation_boost import Nhc2GenericChargingstationBoostEntity
-from .nhccoco.coco import CoCo
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .entities.generic_chargingstation_boost import Nhc2GenericChargingstationBoostEntity
 from .entities.accesscontrol_action_basicstate_switch import Nhc2AccesscontrolActionBasicStateSwitchEntity
 from .entities.bellbutton_action_basicstate_switch import Nhc2BellbuttonActionBasicStateSwitchEntity
 from .entities.condition_action_switch import Nhc2ConditionActionSwitchEntity
@@ -73,21 +74,21 @@ from .nhccoco.devices.touchswitch_hvac import CocoTouchswitchHvac
 from .nhccoco.devices.virtual_hvac import CocoVirtualHvac
 from .nhccoco.devices.virtual_thermostat import CocoVirtualThermostat
 
-from .const import KEY_GATEWAY
+from .data import Nhc2ConfigEntry
 
 from .hub import async_get_hub
-
-KEY_ENTITY = 'nhc2_switches'
 
 _LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass, config_entry, async_add_entities):
+async def async_setup_entry(
+        hass: HomeAssistant,
+        config_entry: Nhc2ConfigEntry,
+        async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     _LOGGER.info('Configuring switches')
 
-    hass.data.setdefault(KEY_ENTITY, {})[config_entry.entry_id] = []
-
-    gateway: CoCo = hass.data[KEY_GATEWAY][config_entry.entry_id]
+    gateway = config_entry.runtime_data.gateway
     hub = async_get_hub(hass, config_entry)
 
     device_instances = gateway.get_device_instances(CocoAccesscontrolAction)

@@ -16,7 +16,6 @@ from .const import (
     ATTR_LIGHT_BRIGHTNESS,
     ATTR_LIGHT_COLOR,
     DOMAIN,
-    KEY_STATISTICS_COORDINATOR,
     SERVICE_SET_LIGHT_BRIGHTNESS,
     SERVICE_SET_LIGHT_COLOR,
 )
@@ -45,7 +44,7 @@ async def async_import_statistics(call: ServiceCall) -> None:
         raise ServiceValidationError("No loaded Niko Home Control II controller to import statistics for")
 
     for entry in entries:
-        coordinator = call.hass.data[KEY_STATISTICS_COORDINATOR][entry.entry_id]
+        coordinator = entry.runtime_data.statistics_coordinator
         if import_type in ("both", "longterm"):
             await coordinator.async_import_longterm_data()
         if import_type in ("both", "recent"):

@@ -10,7 +10,6 @@ import yaml
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.nhc2 import async_setup
-from custom_components.nhc2.const import KEY_STATISTICS_COORDINATOR
 from custom_components.nhc2.services import IMPORT_STATISTICS_SCHEMA, async_import_statistics
 
 COMPONENT = pathlib.Path(__file__).parent.parent / 'custom_components' / 'nhc2'
@@ -19,12 +18,10 @@ COMPONENT = pathlib.Path(__file__).parent.parent / 'custom_components' / 'nhc2'
 def make_hass(*entry_ids):
     hass = MagicMock()
     hass.config_entries.async_loaded_entries.return_value = [
-        SimpleNamespace(entry_id=entry_id, title=entry_id) for entry_id in entry_ids
+        SimpleNamespace(entry_id=entry_id, title=entry_id, runtime_data=SimpleNamespace(
+            statistics_coordinator=MagicMock(async_import_longterm_data=AsyncMock(), async_import_recent_data=AsyncMock())
+        )) for entry_id in entry_ids
     ]
-    hass.data = {KEY_STATISTICS_COORDINATOR: {
-        entry_id: MagicMock(async_import_longterm_data=AsyncMock(), async_import_recent_data=AsyncMock())
-        for entry_id in entry_ids
-    }}
     return hass
 
 
@@ -33,7 +30,8 @@ def call_service(hass, **data):
 
 
 def imports(hass, entry_id):
-    coordinator = hass.data[KEY_STATISTICS_COORDINATOR][entry_id]
+    entries = hass.config_entries.async_loaded_entries()
+    coordinator = next(entry for entry in entries if entry.entry_id == entry_id).runtime_data.statistics_coordinator
     return coordinator.async_import_longterm_data.await_count, coordinator.async_import_recent_data.await_count
 
 
