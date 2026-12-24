@@ -811,6 +811,8 @@ The integration also exposes a service to manually import statistics which you c
   * `recent` - Import only recent data (default)
   * `longterm` - Import only long term data (see above warning)
   * `both` - Import both long term and recent data (see above warning)
+* `config_entry_id` (optional): The controller to import from. By default, statistics are imported for all your
+  controllers.
 
 **Example**:
 ```yaml

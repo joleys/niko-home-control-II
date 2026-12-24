@@ -38,6 +38,7 @@ class CoCoDevice():
             self.obj_arr_to_dict(json[DEVICE_DESCRIPTOR_TRAITS], self._traits)
 
         self._after_change_callbacks = []
+        self._connected = True
 
         # When a device is added we don't always have the latest online state yet so better assume it's online by default
         self._online = json[DEVICE_DESCRIPTOR_ONLINE] == DEVICE_DESCRIPTOR_ONLINE_VALUE_TRUE if DEVICE_DESCRIPTOR_ONLINE in json else True
@@ -209,7 +210,15 @@ class CoCoDevice():
             callback()
 
     def set_disconnected(self):
+        """The connection to the controller was lost: tell the entities they are unavailable.
+
+        Nothing sets this back: on reconnect the devices list is requested again, which
+        replaces the device instances and their entities.
+        """
+        self._connected = False
         self._online = False
+        for callback in list(self._after_change_callbacks):
+            callback()
 
     def device_info(self, hub):
         """Return the device info."""

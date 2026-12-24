@@ -110,7 +110,7 @@ class CocoElectricityClampCentralmeter(CoCoDevice):
     @property
     def is_online(self) -> bool:
         # For some reason NHC return `False` for these devices. Sor overruling this.
-        return True
+        return self._connected
 
     def enable_report_instant_usage(self, gateway):
         # While the controller streams this clamp's live values (and they

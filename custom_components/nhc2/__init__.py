@@ -35,6 +35,7 @@ from .nhccoco.coco import CoCo
 from .nhccoco.measurements_client import MeasurementsClient
 from .statistics_coordinator import StatisticsCoordinator
 from .hobbytoken import HobbyToken
+from .services import async_setup_services
 from .hub import async_controller_identifiers
 from .entry_reload import reload_relevant
 
@@ -85,6 +86,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_setup(hass, config):
     """Set up the NHC2 CoCo component."""
+    async_setup_services(hass)
+
     conf = config.get(DOMAIN)
 
     if conf is None:
@@ -348,27 +351,6 @@ async def async_setup_entry(hass, entry):
     hass.data.setdefault(KEY_RELOAD_SNAPSHOT, {})[entry.entry_id] = reload_relevant(entry)
     entry.async_on_unload(entry.add_update_listener(async_options_updated))
     
-    # Register service for manual statistics import
-    async def handle_import_statistics(call):
-        """Handle the import_statistics service call."""
-        coordinator = hass.data[KEY_STATISTICS_COORDINATOR][entry.entry_id]
-        if coordinator:
-            import_type = call.data.get("import_type", "recent")
-            
-            if import_type in ["both", "longterm"]:
-                await coordinator.async_import_longterm_data()
-                _LOGGER.info("Long term statistics import completed")
-            
-            if import_type in ["both", "recent"]:
-                await coordinator.async_import_recent_data()
-                _LOGGER.info("Recent statistics update completed")
-                
-            _LOGGER.info("Manual statistics import completed (type: %s)", import_type)
-        else:
-            _LOGGER.error("Statistics coordinator not available")
-
-    hass.services.async_register(DOMAIN, "import_statistics", handle_import_statistics)
-
     return True
 
 

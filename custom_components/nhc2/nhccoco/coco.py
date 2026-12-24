@@ -272,8 +272,11 @@ class CoCo:
                 raise Exception('Unknown error')
 
         def _on_disconnect(client, userdata, rc):
+            if not self._keep_thread_running:
+                # We are disconnecting ourselves (unload or shutdown)
+                return
             _LOGGER.warning('Disconnected from MQTT broker')
-            for device in self._device_instances.values():
+            for device in list(self._device_instances.values()):
                 device.set_disconnected()
 
         # Configure the callbacks

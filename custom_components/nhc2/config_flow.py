@@ -1,5 +1,5 @@
 """Config flow to configure component."""
-import socket
+import asyncio
 from typing import Any, Mapping
 import voluptuous as vol
 from homeassistant import config_entries
@@ -30,6 +30,16 @@ REAUTH_SCHEMA = vol.Schema(
         vol.Required(CONF_PASSWORD): str,
     }
 )
+
+async def _is_reachable(host: str, port: int, timeout: float = 10) -> bool:
+    """Whether something accepts connections on this host and port."""
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout)
+    except (OSError, UnicodeError, asyncio.TimeoutError):
+        return False
+    writer.close()
+    return True
+
 
 @config_entries.HANDLERS.register(DOMAIN)
 class Nhc2FlowHandler(config_entries.ConfigFlow):
@@ -138,27 +148,23 @@ class Nhc2FlowHandler(config_entries.ConfigFlow):
         )
 
     async def async_step_host(self, user_input=None):
-        if user_input is None:
-            return True
-
         self._errors = {}
-        try:
-            host = socket.gethostbyaddr(user_input[CONF_HOST])[0]
-        except Exception as e:
-            host = None
+        if user_input is None:
+            return await self._show_host_config_form()
 
-        if host is None:
-            return self.async_abort(reason="no_controller_found")
+        host = user_input[CONF_HOST].strip()
+        if not await _is_reachable(host, DEFAULT_PORT):
+            self._errors["base"] = "no_controller_found"
+            return await self._show_host_config_form()
 
-        self._host = user_input[CONF_HOST]
+        self._host = host
         return await self._show_user_config_form()
 
     async def _show_user_config_form(self):
         """Show form to enter the credentials."""
-        errors: dict[str, str] = {}
         return self.async_show_form(
             step_id='user',
-            errors=errors,
+            errors=self._errors,
             description_placeholders={
                 "host": self._host
             },

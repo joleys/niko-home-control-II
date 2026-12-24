@@ -47,11 +47,13 @@
       "reconfigure_successful": "Herconfiguratie geslaagd."
     },
     "error": {
+      "no_controller_found": "Er is geen controller bereikbaar op dit adres.",
       "login_check_fail_1": "Verbinding geweigerd - onjuiste protocolversie",
       "login_check_fail_2": "Verbinding geweigerd - ongeldige client-ID",
       "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
       "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
       "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
+      "login_check_fail_100": "Geen antwoord van de controller. Controleer of hij online en bereikbaar is.",
       "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
     }
   },
@@ -75,6 +77,7 @@
           "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
           "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
           "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
+          "login_check_fail_100": "Geen antwoord van de controller. Controleer of hij online en bereikbaar is.",
           "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
         }
       }
@@ -98,6 +101,7 @@
           "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
           "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
           "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
+          "login_check_fail_100": "Geen antwoord van de controller. Controleer of hij online en bereikbaar is.",
           "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
         }
       }
@@ -121,6 +125,7 @@
           "login_check_fail_3": "Verbinding geweigerd - server niet beschikbaar",
           "login_check_fail_4": "Verbinding geweigerd - onjuiste gebruikersnaam of wachtwoord",
           "login_check_fail_5": "Verbinding geweigerd - niet geautoriseerd",
+          "login_check_fail_100": "Geen antwoord van de controller. Controleer of hij online en bereikbaar is.",
           "password_not_a_token": "Het ingegeven wachtwoord is geen geldig token"
         }
       }
