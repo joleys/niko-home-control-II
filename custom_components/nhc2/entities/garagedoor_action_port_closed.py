@@ -1,7 +1,7 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorDeviceClass
 
 from ..nhccoco.devices.garagedoor_action import CocoGaragedoorAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GaragedoorActionPortClosedEntity(NHCBaseEntity, BinarySensorEntity):

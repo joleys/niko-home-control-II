@@ -3,7 +3,7 @@ from homeassistant.components.cover import CoverEntity, CoverDeviceClass, CoverE
 from ..nhccoco.const import PROPERTY_ACTION_VALUE_OPEN, PROPERTY_ACTION_VALUE_CLOSE, PROPERTY_ACTION_VALUE_STOP, \
     PROPERTY_STATUS_VALUE_FIXED_CLOSED
 from ..nhccoco.devices.reynaers_action import CocoReynaersAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ReynaersActionCoverEntity(NHCBaseEntity, CoverEntity):

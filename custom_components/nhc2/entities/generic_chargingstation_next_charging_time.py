@@ -4,7 +4,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.util import dt as dt_util
 
 from ..nhccoco.devices.generic_chargingstation import CocoGenericChargingstation
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 def next_charging_timestamp(charging_time: time, now: datetime) -> datetime:

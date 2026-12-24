@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity
 
 from ..nhccoco.devices.peakmode_action import CocoPeakmodeAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2PeakmodeSwitchEntity(NHCBaseEntity, SwitchEntity):

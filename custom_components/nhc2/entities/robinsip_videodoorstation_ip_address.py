@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.entity import EntityCategory
 
 from ..nhccoco.devices.robinsip_videodoorstation import CocoRobinsipVideodoorstation
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2RobinsipVideodoorstationIpAddressEntity(NHCBaseEntity, SensorEntity):

@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity, SwitchDeviceClass
 
 from ..nhccoco.devices.generic_smartplug import CocoGenericSmartplug
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericSmartplugStatusEntity(NHCBaseEntity, SwitchEntity):

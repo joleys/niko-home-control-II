@@ -1,7 +1,7 @@
 from homeassistant.components.sensor import SensorEntity
 
 from ..nhccoco.devices.playerstatus_action import CocoPlayerstatusAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2PlayerstatusActionFeedbackMessageEntity(NHCBaseEntity, SensorEntity):

@@ -33,7 +33,7 @@ from .nhccoco.helpers import extract_versions
 from .nhccoco.const import MQTT_RC_CODES
 from .nhccoco.coco import CoCo
 from .nhccoco.measurements_client import MeasurementsClient
-from .statistics_coordinator import StatisticsCoordinator
+from .coordinator import StatisticsCoordinator
 from .hobbytoken import HobbyToken
 from .services import async_setup_services
 from .hub import async_controller_identifiers

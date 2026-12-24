@@ -1,7 +1,7 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity
 
 from ..nhccoco.devices.hvacthermostat_hvac import CocoHvacthermostatHvac
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2HvacthermostatHvacHvacOnEntity(NHCBaseEntity, BinarySensorEntity):

@@ -3,7 +3,7 @@ from homeassistant.components.light import LightEntity, ColorMode, ATTR_BRIGHTNE
 from homeassistant.exceptions import HomeAssistantError
 
 from ..nhccoco.devices.tunablewhite_action import CocoTunablewhiteAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 import colorsys
 

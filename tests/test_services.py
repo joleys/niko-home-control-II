@@ -1,15 +1,19 @@
 """`import_statistics` works for every controller, not only for the last one set up."""
 import asyncio
+import pathlib
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 import voluptuous as vol
+import yaml
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.nhc2 import async_setup
 from custom_components.nhc2.const import KEY_STATISTICS_COORDINATOR
 from custom_components.nhc2.services import IMPORT_STATISTICS_SCHEMA, async_import_statistics
+
+COMPONENT = pathlib.Path(__file__).parent.parent / 'custom_components' / 'nhc2'
 
 
 def make_hass(*entry_ids):
@@ -38,7 +42,15 @@ def test_registered_without_a_configured_controller():
 
     assert asyncio.run(async_setup(hass, {}))
 
-    assert hass.services.async_register.call_args.args[:2] == ('nhc2', 'import_statistics')
+    registered = {call.args[:2] for call in hass.services.async_register.call_args_list}
+    assert registered == {
+        ('nhc2', 'import_statistics'), ('nhc2', 'set_light_brightness'), ('nhc2', 'set_light_color'),
+    }
+
+
+def test_every_action_is_described():
+    described = yaml.safe_load((COMPONENT / 'services.yaml').read_text())
+    assert described.keys() == {'import_statistics', 'set_light_brightness', 'set_light_color'}
 
 
 def test_imports_recent_data_for_all_controllers_by_default():

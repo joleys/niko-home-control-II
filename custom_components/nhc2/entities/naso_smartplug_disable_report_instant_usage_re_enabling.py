@@ -1,5 +1,5 @@
 from ..nhccoco.devices.naso_smartplug import CocoNasoSmartplug
-from .nhc_entity import NHCDisableReportInstantUsageReEnablingEntity
+from ..entity import NHCDisableReportInstantUsageReEnablingEntity
 
 
 class Nhc2NasoSmartplugDisableReportInstantUsageReEnablingEntity(NHCDisableReportInstantUsageReEnablingEntity):

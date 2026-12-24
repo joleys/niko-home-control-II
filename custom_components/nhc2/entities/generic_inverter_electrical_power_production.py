@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, Sen
 from homeassistant.const import UnitOfPower
 
 from ..nhccoco.devices.generic_inverter import CocoGenericInverter
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericInverterElectricalPowerProductionEntity(NHCBaseEntity, SensorEntity):

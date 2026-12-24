@@ -2,7 +2,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
 
 from ..nhccoco.devices.heatingcooling_action import CocoHeatingcoolingAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2HeatingcoolingActionHeatingModeEntity(NHCBaseEntity, BinarySensorEntity):

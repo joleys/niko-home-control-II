@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, Sen
 from homeassistant.const import UnitOfPower
 
 from ..nhccoco.devices.generic_energyhome import CocoGenericEnergyhome
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericEnergyhomeElectricalPowerSelfConsumptionEntity(NHCBaseEntity, SensorEntity):

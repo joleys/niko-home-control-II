@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.const import UnitOfTime
 
 from ..nhccoco.devices.hvacthermostat_hvac import CocoHvacthermostatHvac
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2HvacthermostatHvacOverruleTimeEntity(NHCBaseEntity, SensorEntity):

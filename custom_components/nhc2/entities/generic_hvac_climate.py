@@ -13,7 +13,7 @@ from ..nhccoco.const import (PROPERTY_PROGRAM_VALUE_DAY, PROPERTY_PROGRAM_VALUE_
                              PROPERTY_OPERATION_MODE_VALUE_COOL, PROPERTY_OPERATION_MODE_VALUE_AUTO,
                              PROPERTY_OPERATION_MODE_VALUE_FAN)
 from ..nhccoco.devices.generic_hvac import CocoGenericHvac
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericHvacClimateEntity(NHCBaseEntity, ClimateEntity):

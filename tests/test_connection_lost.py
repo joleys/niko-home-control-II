@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from custom_components.nhc2.entities.nhc_entity import NHCBaseEntity
+from custom_components.nhc2.entity import NHCBaseEntity
 from custom_components.nhc2.hub import Nhc2Hub
 from custom_components.nhc2.nhccoco import coco as coco_module
 from custom_components.nhc2.nhccoco.devices.electricity_clamp_centralmeter import CocoElectricityClampCentralmeter

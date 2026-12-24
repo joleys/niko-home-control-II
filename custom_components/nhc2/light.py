@@ -1,10 +1,6 @@
 """Support for NHC2 lights."""
 import logging
 
-import voluptuous as vol
-
-from homeassistant.helpers import entity_platform
-
 from .nhccoco.coco import CoCo
 
 from .entities.color_action_light import Nhc2ColorActionLightEntity
@@ -17,8 +13,7 @@ from .nhccoco.devices.dimmer_action import CocoDimmerAction
 from .nhccoco.devices.tunablewhite_action import CocoTunablewhiteAction
 from .nhccoco.devices.tunablewhiteandcolor_action import CocoTunablewhiteandcolorAction
 
-from .const import KEY_GATEWAY, SERVICE_SET_LIGHT_BRIGHTNESS, ATTR_LIGHT_BRIGHTNESS, SERVICE_SET_LIGHT_COLOR, \
-    ATTR_LIGHT_COLOR
+from .const import KEY_GATEWAY
 
 from .hub import async_get_hub
 
@@ -73,19 +68,3 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
             entities.append(Nhc2TunablewhiteandcolorActionLightEntity(device_instance, hub, gateway))
 
         async_add_entities(entities)
-
-    platform = entity_platform.async_get_current_platform()
-    platform.async_register_entity_service(
-        SERVICE_SET_LIGHT_BRIGHTNESS,
-        {
-            vol.Required(ATTR_LIGHT_BRIGHTNESS): vol.Range(0, 100)
-        },
-        '_service_set_light_brightness',
-    )
-    platform.async_register_entity_service(
-        SERVICE_SET_LIGHT_COLOR,
-        {
-            vol.Required(ATTR_LIGHT_COLOR): vol.All(vol.Coerce(list), vol.Length(min=3, max=3)),
-        },
-        '_service_set_light_color',
-    )

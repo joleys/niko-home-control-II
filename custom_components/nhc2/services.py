@@ -7,11 +7,19 @@ import logging
 
 import voluptuous as vol
 
+from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, service
 
-from .const import DOMAIN, KEY_STATISTICS_COORDINATOR
+from .const import (
+    ATTR_LIGHT_BRIGHTNESS,
+    ATTR_LIGHT_COLOR,
+    DOMAIN,
+    KEY_STATISTICS_COORDINATOR,
+    SERVICE_SET_LIGHT_BRIGHTNESS,
+    SERVICE_SET_LIGHT_COLOR,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,4 +58,20 @@ def async_setup_services(hass: HomeAssistant) -> None:
     """Register the service actions."""
     hass.services.async_register(
         DOMAIN, SERVICE_IMPORT_STATISTICS, async_import_statistics, schema=IMPORT_STATISTICS_SCHEMA
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_SET_LIGHT_BRIGHTNESS,
+        entity_domain=LIGHT_DOMAIN,
+        schema={vol.Required(ATTR_LIGHT_BRIGHTNESS): vol.Range(0, 100)},
+        func='_service_set_light_brightness',
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_SET_LIGHT_COLOR,
+        entity_domain=LIGHT_DOMAIN,
+        schema={vol.Required(ATTR_LIGHT_COLOR): vol.All(vol.Coerce(list), vol.Length(min=3, max=3))},
+        func='_service_set_light_color',
     )

@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from freezegun import freeze_time
 
-from custom_components.nhc2.statistics_coordinator import (
+from custom_components.nhc2.coordinator import (
     StatisticsCoordinator,
     align_to_hour,
     align_to_midnight,
@@ -256,7 +256,7 @@ class TestEmptyMeasurementLogging:
 
     def _import(self, coordinator, monkeypatch):
         monkeypatch.setattr(
-            "custom_components.nhc2.statistics_coordinator.get_instance",
+            "custom_components.nhc2.coordinator.get_instance",
             lambda _hass: MagicMock(async_add_executor_job=AsyncMock(return_value={})),
         )
         asyncio.run(coordinator._import_property_data(MagicMock(), "WaterVolume"))
@@ -283,7 +283,7 @@ class TestEmptyMeasurementLogging:
             AsyncMock(return_value=[{"start": datetime(2026, 9, 13, tzinfo=UTC), "value": 1.0}]),
         )
         monkeypatch.setattr(
-            "custom_components.nhc2.statistics_coordinator.async_add_external_statistics",
+            "custom_components.nhc2.coordinator.async_add_external_statistics",
             MagicMock(),
         )
         self._import(coordinator, monkeypatch)

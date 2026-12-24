@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.entity import EntityCategory
 
 from ..nhccoco.devices.audiocontrol_action import CocoAudiocontrolAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2AudiocontrolActionSpeakerEntity(NHCBaseEntity, SensorEntity):

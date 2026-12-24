@@ -2,7 +2,7 @@ from homeassistant.components.fan import FanEntity, FanEntityFeature
 from homeassistant.util.percentage import ordered_list_item_to_percentage, percentage_to_ordered_list_item
 
 from ..nhccoco.devices.flux_fan import CocoFluxFan
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2FluxFanFanEntity(NHCBaseEntity, FanEntity):

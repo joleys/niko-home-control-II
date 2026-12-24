@@ -1,7 +1,7 @@
 from homeassistant.components.lock import LockEntity
 
 from ..nhccoco.devices.accesscontrol_action import CocoAccesscontrolAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2AccesscontrolActionLockEntity(NHCBaseEntity, LockEntity):

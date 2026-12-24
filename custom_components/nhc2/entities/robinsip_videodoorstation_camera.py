@@ -3,7 +3,7 @@ from homeassistant.components.mjpeg.camera import MjpegCamera
 from homeassistant.const import HTTP_BASIC_AUTHENTICATION
 
 from ..nhccoco.devices.robinsip_videodoorstation import CocoRobinsipVideodoorstation
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 from PIL import ImageFile
 
