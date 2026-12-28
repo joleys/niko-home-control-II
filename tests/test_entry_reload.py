@@ -17,7 +17,6 @@ from custom_components.nhc2 import async_options_updated
 from custom_components.nhc2.const import (
     CONF_ENABLE_STATISTICS,
     CONF_HISTORICAL_STATISTICS_IMPORTED,
-    KEY_RELOAD_SNAPSHOT,
 )
 from custom_components.nhc2.entry_reload import reload_relevant, update_data_and_reload
 
@@ -33,14 +32,13 @@ def make_entry(data=None, options=None, state=ConfigEntryState.LOADED):
         data=dict(DATA if data is None else data),
         options=dict(OPTIONS if options is None else options),
         state=state,
+        # What the entry looked like when it was set up
+        runtime_data=SimpleNamespace(reload_snapshot=reload_relevant(SimpleNamespace(data=DATA, options=OPTIONS))),
     )
 
 
-def make_hass(snapshot_of=None, update_changes=True):
+def make_hass(update_changes=True):
     hass = MagicMock()
-    hass.data = {}
-    if snapshot_of is not None:
-        hass.data[KEY_RELOAD_SNAPSHOT] = {snapshot_of.entry_id: reload_relevant(snapshot_of)}
     hass.config_entries.async_reload = AsyncMock()
     hass.config_entries.async_update_entry = MagicMock(return_value=update_changes)
     hass.config_entries.async_schedule_reload = MagicMock()
@@ -50,7 +48,7 @@ def make_hass(snapshot_of=None, update_changes=True):
 # --- the update listener -------------------------------------------------------
 
 def test_listener_ignores_the_internal_import_flag():
-    hass = make_hass(snapshot_of=make_entry())
+    hass = make_hass()
     entry = make_entry(options={**OPTIONS, CONF_HISTORICAL_STATISTICS_IMPORTED: True})
 
     asyncio.run(async_options_updated(hass, entry))
@@ -59,7 +57,7 @@ def test_listener_ignores_the_internal_import_flag():
 
 
 def test_listener_reloads_when_a_user_option_changes():
-    hass = make_hass(snapshot_of=make_entry())
+    hass = make_hass()
     entry = make_entry(options={**OPTIONS, CONF_ENABLE_STATISTICS: False})
 
     asyncio.run(async_options_updated(hass, entry))
@@ -68,18 +66,10 @@ def test_listener_reloads_when_a_user_option_changes():
 
 
 def test_listener_reloads_when_the_data_changes():
-    hass = make_hass(snapshot_of=make_entry())
+    hass = make_hass()
     entry = make_entry(data={**DATA, 'password': 'new-token'})
 
     asyncio.run(async_options_updated(hass, entry))
-
-    hass.config_entries.async_reload.assert_awaited_once_with('abc123')
-
-
-def test_listener_reloads_without_a_snapshot():
-    hass = make_hass()
-
-    asyncio.run(async_options_updated(hass, make_entry()))
 
     hass.config_entries.async_reload.assert_awaited_once_with('abc123')
 

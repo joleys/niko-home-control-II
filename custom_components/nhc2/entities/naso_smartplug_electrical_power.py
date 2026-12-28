@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, Sen
 from homeassistant.const import UnitOfPower
 
 from ..nhccoco.devices.naso_smartplug import CocoNasoSmartplug
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2NasoSmartplugElectricalPowerEntity(NHCBaseEntity, SensorEntity):

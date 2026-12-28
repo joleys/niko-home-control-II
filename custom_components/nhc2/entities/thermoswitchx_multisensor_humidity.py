@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, Sen
 from homeassistant.const import PERCENTAGE
 
 from ..nhccoco.devices.thermoswitchx_multisensor import CocoThermoswitchxMultisensor
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ThermoswitchxMultisensorHumidityEntity(NHCBaseEntity, SensorEntity):

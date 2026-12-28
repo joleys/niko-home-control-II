@@ -2,7 +2,7 @@ from homeassistant.components.cover import CoverEntity, CoverDeviceClass, CoverE
 
 from ..nhccoco.const import PROPERTY_ACTION_VALUE_OPEN, PROPERTY_ACTION_VALUE_CLOSE, PROPERTY_ACTION_VALUE_STOP
 from ..nhccoco.devices.velux_action import CocoVeluxAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2VeluxActionCoverEntity(NHCBaseEntity, CoverEntity):

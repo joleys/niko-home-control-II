@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.const import UnitOfTemperature
 
 from ..nhccoco.devices.virtual_hvac import CocoVirtualHvac
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2VirtualHvacOverruleSetpointEntity(NHCBaseEntity, SensorEntity):

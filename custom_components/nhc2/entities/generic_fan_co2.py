@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.const import UnitOfRatio
 
 from ..nhccoco.devices.generic_fan import CocoGenericFan
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericFanCo2Entity(NHCBaseEntity, SensorEntity):

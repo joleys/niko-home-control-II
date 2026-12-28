@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity
 
 from ..nhccoco.devices.solarmode_action import CocoSolarmodeAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2SolarmodeSwitchEntity(NHCBaseEntity, SwitchEntity):

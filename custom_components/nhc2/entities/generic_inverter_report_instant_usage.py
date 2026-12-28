@@ -3,7 +3,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.const import STATE_ON
 
 from ..nhccoco.devices.generic_inverter import CocoGenericInverter
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 import logging
 

@@ -6,7 +6,7 @@ from ..nhccoco.devices.motor_action import CocoMotorAction
 from ..nhccoco.devices.rolldownshutter_action import CocoRolldownshutterAction
 from ..nhccoco.devices.sunblind_action import CocoSunblindAction
 from ..nhccoco.devices.venetianblind_action import CocoVenetianblindAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2MotorActionCoverEntity(NHCBaseEntity, CoverEntity):

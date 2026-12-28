@@ -6,7 +6,7 @@ from ..nhccoco.const import PROPERTY_PROGRAM_VALUE_DAY, PROPERTY_PROGRAM_VALUE_E
     PROPERTY_PROGRAM_VALUE_OFF, PROPERTY_PROGRAM_VALUE_PROG_1
 
 from ..nhccoco.devices.thermostat_hvac import CocoThermostatHvac
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ThermostatHvacClimateEntity(NHCBaseEntity, ClimateEntity):

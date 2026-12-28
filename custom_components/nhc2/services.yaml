@@ -27,3 +27,25 @@ set_light_color:
       required: true
       selector:
         color_rgb:
+import_statistics:
+  name: Import statistics
+  description: Imports measurements from the controller as statistics.
+  fields:
+    import_type:
+      name: Import type
+      description: >-
+        Recent only adds data since the last import. Long term does not check for
+        existing data, so running it twice can corrupt your statistics.
+      default: recent
+      selector:
+        select:
+          options:
+            - recent
+            - longterm
+            - both
+    config_entry_id:
+      name: Controller
+      description: The controller to import from. Leave empty for all controllers.
+      selector:
+        config_entry:
+          integration: nhc2

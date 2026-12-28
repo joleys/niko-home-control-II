@@ -1,7 +1,7 @@
 from homeassistant.components.media_player import MediaPlayerEntity, MediaPlayerEntityFeature, MediaPlayerState
 
 from ..nhccoco.devices.audiocontrol_action import CocoAudiocontrolAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2AudiocontrolActionMediaPlayerEntity(NHCBaseEntity, MediaPlayerEntity):

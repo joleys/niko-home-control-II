@@ -127,10 +127,6 @@ class CoCo:
         self._stream_channel_warned = set()
 
     @property
-    def entries_initialized(self):
-        return self._entries_initialized
-
-    @property
     def address(self):
         return self._address
 
@@ -159,7 +155,9 @@ class CoCo:
                     (response[MQTT_DATA_METHOD] == MQTT_DATA_METHOD_DEVICES_LIST):
                 # No need to listen for devices anymore. So unsubscribe.
                 self._client.unsubscribe(self._profile_creation_id + MQTT_TOPIC_SUFFIX_RSP)
-                if self._process_devices_list(response):
+                # The first list always counts, also when it holds no supported devices: the
+                # setup waits for it.
+                if self._process_devices_list(response) or not self._entries_initialized:
                     # Select the stream targets before the entities are created, so the
                     # metering entities already know whether they are streamed.
                     self._update_stream_targets()
@@ -272,8 +270,11 @@ class CoCo:
                 raise Exception('Unknown error')
 
         def _on_disconnect(client, userdata, rc):
+            if not self._keep_thread_running:
+                # We are disconnecting ourselves (unload or shutdown)
+                return
             _LOGGER.warning('Disconnected from MQTT broker')
-            for device in self._device_instances.values():
+            for device in list(self._device_instances.values()):
                 device.set_disconnected()
 
         # Configure the callbacks

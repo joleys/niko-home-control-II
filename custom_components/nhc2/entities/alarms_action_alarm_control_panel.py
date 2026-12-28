@@ -2,7 +2,7 @@ from homeassistant.components.alarm_control_panel import AlarmControlPanelEntity
   AlarmControlPanelState
 
 from ..nhccoco.devices.alarms_action import CocoAlarmsAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2AlarmsActionAlarmControlPanelEntity(NHCBaseEntity, AlarmControlPanelEntity):
