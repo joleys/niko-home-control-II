@@ -28,7 +28,7 @@ class Nhc2GenericHvacClimateEntity(NHCBaseEntity, ClimateEntity):
 
         self._enable_turn_on_off_backwards_compatibility = False
 
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
+        self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
         self._attr_hvac_modes = self._device.possible_operation_modes or [
             HVACMode.AUTO,
             HVACMode.HEAT_COOL,
@@ -79,11 +79,11 @@ class Nhc2GenericHvacClimateEntity(NHCBaseEntity, ClimateEntity):
         return output_values
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         return self._device.ambient_temperature
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         return self._device.setpoint_temperature
 
     @property
