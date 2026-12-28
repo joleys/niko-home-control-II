@@ -46,9 +46,8 @@ When the controller refuses the token, Home Assistant asks you to enter a new on
 
 This integration is not part of the default Home Assistant installation.
 
-The easiest way to install it is through [HACS (Home Assistant Community Store)](https://hacs.xyz/). Once you have HACS
-installed you can search for "Niko Home Control II". Make sure you select the correct one. Ours has the following
-description:
+The easiest way to install it is through Marketplace. Search for "Niko Home Control II".
+Make sure you select the correct one. Ours has the following description:
 
 > Home Assistant Custom integration for Niko Home Control II
 
@@ -94,7 +93,7 @@ Changing an option reloads the integration.
 
 1. Go to Settings → Devices & Services → Niko Home Control II.
 2. Click the three dots next to your controller and select **Delete**. This also removes its devices and entities.
-3. To remove the code as well, open HACS, select **Niko Home Control II**, choose **Remove** and restart Home Assistant.
+3. To remove the code as well, open Marketplace, select **Niko Home Control II**, choose **Remove** and restart Home Assistant.
 
 If you don't use the Hobby API for anything else, you can deactivate it under *Connected Services* in the Niko Home
 Control programming software. Imported statistics stay in Home Assistant. You can delete them in Developer Tools →
