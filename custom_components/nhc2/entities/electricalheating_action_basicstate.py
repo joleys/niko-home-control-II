@@ -1,7 +1,7 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity
 
 from ..nhccoco.devices.electricalheating_action import CocoElectricalheatingAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ElectricalheatingActionBasicStateEntity(NHCBaseEntity, BinarySensorEntity):

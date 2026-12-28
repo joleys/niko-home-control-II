@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity
 
 from ..nhccoco.devices.accesscontrol_action import CocoAccesscontrolAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2AccesscontrolActionBasicStateSwitchEntity(NHCBaseEntity, SwitchEntity):

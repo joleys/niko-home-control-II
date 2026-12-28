@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity
 
 from ..nhccoco.devices.overallcomfort_action import CocoOverallcomfortAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2OverallcomfortActionBasicStateEntity(NHCBaseEntity, SwitchEntity):

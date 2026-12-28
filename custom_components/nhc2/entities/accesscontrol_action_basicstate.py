@@ -1,7 +1,7 @@
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 
 from ..nhccoco.devices.accesscontrol_action import CocoAccesscontrolAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2AccesscontrolActionBasicStateEntity(NHCBaseEntity, SensorEntity):

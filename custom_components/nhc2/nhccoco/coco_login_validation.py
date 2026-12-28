@@ -2,6 +2,9 @@ import asyncio
 
 from .mqtt import NHCMQTTClient
 
+# Not an MQTT return code: the controller did not answer at all.
+CONNECTION_TIMED_OUT = 100
+
 
 class CoCoLoginValidation:
     """ Validate one can login on the CoCo
@@ -22,7 +25,7 @@ class CoCoLoginValidation:
             3: Connection refused - server unavailable
             4: Connection refused - bad username or password
             5: Connection refused - not authorised
-            6-255: Currently unused.
+            100: No answer from the controller (CONNECTION_TIMED_OUT)
     """
 
     async def check_connection(self, timeout=10):
@@ -46,9 +49,10 @@ class CoCoLoginValidation:
 
         try:
             await asyncio.wait_for(done_testing.wait(), timeout + 2)
-        except:
-            pass
+        except asyncio.TimeoutError:
+            result_code = CONNECTION_TIMED_OUT
 
         client.disconnect()
-        client.loop_stop()
+        # Waits for the network thread, which may still be trying to connect.
+        await loop.run_in_executor(None, client.loop_stop)
         return result_code

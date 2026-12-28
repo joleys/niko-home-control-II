@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity
 
 from ..nhccoco.devices.simulation_action import CocoSimulationAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2SimulationActionBasicStateSwitchEntity(NHCBaseEntity, SwitchEntity):

@@ -2,7 +2,7 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.helpers.entity import EntityCategory
 
 from ..nhccoco.devices.electricity_clamp_centralmeter import CocoElectricityClampCentralmeter
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ElectricityClampCentralmeterStartStreamEntity(NHCBaseEntity, ButtonEntity):

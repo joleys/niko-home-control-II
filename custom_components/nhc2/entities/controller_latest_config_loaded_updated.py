@@ -3,7 +3,7 @@ from homeassistant.components.update import UpdateEntity
 from ..const import DOMAIN
 
 from ..nhccoco.devices.controller import CocoController
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ControllerLatestConfigLoadedUpdateEntity(NHCBaseEntity, UpdateEntity):

@@ -1,7 +1,7 @@
 from homeassistant.components.select import SelectEntity
 
 from ..nhccoco.devices.easee_chargingstation import CocoEaseeChargingstation
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericChargingstationChargingModeEntity(NHCBaseEntity, SelectEntity):

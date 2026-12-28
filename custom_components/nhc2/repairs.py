@@ -1,9 +1,8 @@
-import voluptuous as vol
-
 from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.const import CONF_HOST, CONF_USERNAME, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant
+from .config_flow import REAUTH_SCHEMA
 from .const import DEFAULT_USERNAME, DEFAULT_PORT
 from .nhccoco.coco_login_validation import CoCoLoginValidation
 from.hobbytoken import HobbyToken
@@ -14,14 +13,8 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 
-REAUTH_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): vol.In([DEFAULT_USERNAME]), # username isn't actually editable
-        vol.Required(CONF_PASSWORD): str,
-    }
-)
 
-class NotAuthorisedRepairFlow(RepairsFlow):
+class TokenAboutToExpireRepairFlow(RepairsFlow):
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> data_entry_flow.FlowResult:
         return await (self.async_step_confirm())
 
@@ -95,7 +88,7 @@ async def async_create_fix_flow(
         issue_id: str,
         data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
-    if issue_id == "not_authorised" or issue_id == "token_about_to_expire":
-        return NotAuthorisedRepairFlow()
+    if issue_id == "token_about_to_expire":
+        return TokenAboutToExpireRepairFlow()
     if issue_id == "migrate_to_token_auth":
         return MigrateToTokenAuthRepairFlow()

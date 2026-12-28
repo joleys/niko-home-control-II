@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.helpers.entity import EntityCategory
 
 from ..nhccoco.devices.flux_fan import CocoFluxFan
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2FluxFanCouplingStatusEntity(NHCBaseEntity, SensorEntity):

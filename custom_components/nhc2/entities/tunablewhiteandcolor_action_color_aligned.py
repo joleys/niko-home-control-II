@@ -2,7 +2,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
 
 from ..nhccoco.devices.tunablewhiteandcolor_action import CocoTunablewhiteandcolorAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2TunablewhiteandcolorActionColorAlignedEntity(NHCBaseEntity, BinarySensorEntity):

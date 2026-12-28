@@ -1,7 +1,7 @@
 from homeassistant.components.button import ButtonEntity
 
 from ..nhccoco.devices.electricalheating_action import CocoElectricalheatingAction
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ElectricalHeatingActionButtonEntity(NHCBaseEntity, ButtonEntity):

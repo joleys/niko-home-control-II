@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, Sen
 from homeassistant.const import UnitOfEnergy
 
 from ..nhccoco.devices.nhc_electricitymeter import CocoNhcElectricitymeter
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ElectricityElectricitymeterElectricalEnergyProductionTariff1Entity(NHCBaseEntity, SensorEntity):

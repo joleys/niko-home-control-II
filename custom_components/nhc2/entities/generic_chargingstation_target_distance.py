@@ -2,7 +2,7 @@ from homeassistant.components.number import NumberEntity, NumberDeviceClass
 from homeassistant.const import UnitOfLength
 
 from ..nhccoco.devices.generic_chargingstation import CocoGenericChargingstation
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2GenericChargingstationTargetDistanceEntity(NHCBaseEntity, NumberEntity):

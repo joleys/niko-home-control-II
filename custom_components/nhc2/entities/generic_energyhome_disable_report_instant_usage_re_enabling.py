@@ -1,5 +1,5 @@
 from ..nhccoco.devices.generic_energyhome import CocoGenericEnergyhome
-from .nhc_entity import NHCDisableReportInstantUsageReEnablingEntity
+from ..entity import NHCDisableReportInstantUsageReEnablingEntity
 
 
 class Nhc2GenericEnergyhomeDisableReportInstantUsageReEnablingEntity(NHCDisableReportInstantUsageReEnablingEntity):

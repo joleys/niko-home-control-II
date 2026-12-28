@@ -1,7 +1,7 @@
 from homeassistant.components.switch import SwitchEntity, SwitchDeviceClass
 
 from ..nhccoco.devices.thermostat_hvac import CocoThermostatHvac
-from .nhc_entity import NHCBaseEntity
+from ..entity import NHCBaseEntity
 
 
 class Nhc2ThermostatHvacOverruleActiveEntity(NHCBaseEntity, SwitchEntity):

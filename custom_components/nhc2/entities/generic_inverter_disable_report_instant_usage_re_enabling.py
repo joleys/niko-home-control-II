@@ -1,5 +1,5 @@
 from ..nhccoco.devices.generic_inverter import CocoGenericInverter
-from .nhc_entity import NHCDisableReportInstantUsageReEnablingEntity
+from ..entity import NHCDisableReportInstantUsageReEnablingEntity
 
 
 class Nhc2GenericInverterDisableReportInstantUsageReEnablingEntity(NHCDisableReportInstantUsageReEnablingEntity):
