@@ -24,6 +24,82 @@ Some people who made this possible, and should be mentioned:
 * @joleys
 * @tijsverkoyen
 
+## How to get it running
+
+Note: Make sure you have a recent version of Home Assistant!
+
+### Before you start
+
+You need:
+
+* A Niko Home Control II installation with a connected controller or wireless smart hub, on the same network as Home
+  Assistant.
+* The IP address or hostname of the controller. If you use an IP address, make sure it does not change, for instance
+  with a DHCP reservation in your router.
+* A token for the Niko Hobby API. Activate the *Hobby API* under *Connected Services* in the Niko Home Control
+  programming software and copy the token (a long text). You enter it as the password during the setup.
+
+The token is valid for one year. The integration shows a repair issue two weeks before it expires.
+When the controller refuses the token, Home Assistant asks you to enter a new one.
+
+### Installation
+
+This integration is not part of the default Home Assistant installation.
+
+The easiest way to install it is through [HACS (Home Assistant Community Store)](https://hacs.xyz/). Once you have HACS
+installed you can search for "Niko Home Control II". Make sure you select the correct one. Ours has the following
+description:
+
+> Home Assistant Custom integration for Niko Home Control II
+
+Once this is done you can install the integration in Home Assistant:
+
+1. Go to Settings → Devices & Services Integrations
+2. Add an integration, search for Niko Home Control II, and click on it
+3. Follow the wizard
+
+## Options
+
+After setup you can change some options: go to Settings → Devices & Services → Niko Home Control II and click
+Configure.
+
+* **Enable statistics**: periodically retrieve statistics, see [Statistics Import](#statistics-import).
+* **Prefix device names with their Niko location**: names devices after their Niko location, so "Licht" in location
+  "Keuken" becomes "Keuken Licht". Off by default. Names that already mention their location, devices without a
+  location and names you set yourself in Home Assistant are left alone. Existing entity ids don't change.
+* **Live streaming of metering values**: reads the live power values of Electricity/Battery Metering
+  modules (clamps) from the controller's own streams instead of Report Instant Usage. The integration only listens to
+  these streams and never changes them. When a streamed clamp sends no values for 180 seconds, Report Instant Usage is
+  turned back on, with a warning in the log. Off by default.
+  Some controllers run no stream for a clamp, so the per-phase sensors stay unknown. For such a clamp the integration
+  starts a stream of its own, about 30 seconds after connecting, under its own stream id (`ha-<device uuid>`). It runs
+  for one hour and is renewed every 30 minutes, so it stops by itself when Home Assistant is gone. A clamp that the
+  controller streams itself never gets one, and the controller's own streams are never changed; if the controller
+  starts streaming a clamp later, the integration's stream for it is stopped. The controller has six live measuring
+  channels for metering modules, shared by streams and Report Instant Usage; when all are in use, no stream is started
+  and the log says so. Each clamp also gets a **Start Live Stream** button (under Configuration) to start or renew it by
+  hand. If no values arrive within about 30 seconds of starting, a warning in the log says the controller may have
+  refused it (MQTT 5 reports this as `0x87 Not authorized`) or that all channels are in use.
+  With this option on, the **digital electricity meter** (P1 port) is also supported: power consumption and production,
+  power and current per phase, the quarter-hour average demand, the monthly peak, and the consumption and production
+  counters per tariff. Its values only come from the controller's own stream for the meter; the integration never
+  starts a stream for it. Without such a stream, or when it sends no values for 180 seconds, the meter's sensors are
+  unavailable. The tariff counters (tariff 1 is the low tariff, tariff 2 the normal tariff) only update when they
+  change, so they can read unknown for a while after a restart. The meter only reports consumption per phase: a phase
+  that feeds energy back shows 0 W; the injection is only available as a total (Electrical Power Production).
+
+Changing an option reloads the integration.
+
+## Removing the integration
+
+1. Go to Settings → Devices & Services → Niko Home Control II.
+2. Click the three dots next to your controller and select **Delete**. This also removes its devices and entities.
+3. To remove the code as well, open HACS, select **Niko Home Control II**, choose **Remove** and restart Home Assistant.
+
+If you don't use the Hobby API for anything else, you can deactivate it under *Connected Services* in the Niko Home
+Control programming software. Imported statistics stay in Home Assistant. You can delete them in Developer Tools →
+Statistics.
+
 ## What works now?
 
 Everything is developed against the Niko documentation. The version that was used can be found
@@ -707,81 +783,50 @@ data:
 
 `nhc2.import_statistics` imports measurements as statistics, see [Statistics Import](#service).
 
-## How to get it running
+## Statistics Import
 
-Note: Make sure you have a recent version of Home Assistant!
+The integration can import measurement data (energy, gas, water, and gas and water costs) from devices as Home Assistant statistics. This allows you to track historical usage and view trends over time in the Energy Dashboard or History panel.
 
-### Before you start
+### Setup
 
-You need:
+During initial setup, you can configure:
 
-* A Niko Home Control II installation with a connected controller or wireless smart hub, on the same network as Home
-  Assistant.
-* The IP address or hostname of the controller. If you use an IP address, make sure it does not change, for instance
-  with a DHCP reservation in your router.
-* A token for the Niko Hobby API. Activate the *Hobby API* under *Connected Services* in the Niko Home Control
-  programming software and copy the token (a long text). You enter it as the password during the setup.
+* **Enable statistics**: Toggle to enable/disable periodical statistics retrieval via REST API
 
-The token is valid for one year. The integration shows a repair issue two weeks before it expires.
-When the controller refuses the token, Home Assistant asks you to enter a new one.
+* **Import statistics**: One-time import of historical data (hourly data for the last two months, daily data up to 10 years back)
 
-### Installation
+> **⚠️ WARNING: Longterm Statistics Import**
+>
+> The longterm statistics import does **not** check if the data is already present in Home Assistant.
+> Running this import multiple times will duplicate data and can corrupt or make your statistics unusable.
+> **Only use the longterm import if you are sure there is no previous data for the selected devices and time range.**
+>
+> The recent data import is safe: it will only import new data since the last stored statistic and will not duplicate or overwrite existing statistics.
 
-This integration is not part of the default Home Assistant installation.
+### Service
 
-The easiest way to install it is through [HACS (Home Assistant Community Store)](https://hacs.xyz/). Once you have HACS
-installed you can search for "Niko Home Control II". Make sure you select the correct one. Ours has the following
-description:
+The integration also exposes a service to manually import statistics which you can use if you chose not to import data during setup or want to manually control when data is imported:
 
-> Home Assistant Custom integration for Niko Home Control II
+**Service**: `nhc2.import_statistics`
 
-Once this is done you can install the integration in Home Assistant:
+**Parameters**:
+* `import_type` (optional): Type of import to perform
+  * `recent` - Import only recent data (default)
+  * `longterm` - Import only long term data (see above warning)
+  * `both` - Import both long term and recent data (see above warning)
+* `config_entry_id` (optional): The controller to import from. By default, statistics are imported for all your
+  controllers.
 
-1. Go to Settings → Devices & Services Integrations
-2. Add an integration, search for Niko Home Control II, and click on it
-3. Follow the wizard
+**Example**:
+```yaml
+service: nhc2.import_statistics
+data:
+  import_type: recent
+```
 
-## Removing the integration
+Use this service if you need to manually trigger a statistics update outside the automatic hourly schedule.
 
-1. Go to Settings → Devices & Services → Niko Home Control II.
-2. Click the three dots next to your controller and select **Delete**. This also removes its devices and entities.
-3. To remove the code as well, open HACS, select **Niko Home Control II**, choose **Remove** and restart Home Assistant.
-
-If you don't use the Hobby API for anything else, you can deactivate it under *Connected Services* in the Niko Home
-Control programming software. Imported statistics stay in Home Assistant. You can delete them in Developer Tools →
-Statistics.
-
-## Options
-
-After setup you can change some options: go to Settings → Devices & Services → Niko Home Control II and click
-Configure.
-
-* **Enable statistics**: periodically retrieve statistics, see [Statistics Import](#statistics-import).
-* **Prefix device names with their Niko location**: names devices after their Niko location, so "Licht" in location
-  "Keuken" becomes "Keuken Licht". Off by default. Names that already mention their location, devices without a
-  location and names you set yourself in Home Assistant are left alone. Existing entity ids don't change.
-* **Live streaming of metering values**: reads the live power values of Electricity/Battery Metering
-  modules (clamps) from the controller's own streams instead of Report Instant Usage. The integration only listens to
-  these streams and never changes them. When a streamed clamp sends no values for 180 seconds, Report Instant Usage is
-  turned back on, with a warning in the log. Off by default.
-  Some controllers run no stream for a clamp, so the per-phase sensors stay unknown. For such a clamp the integration
-  starts a stream of its own, about 30 seconds after connecting, under its own stream id (`ha-<device uuid>`). It runs
-  for one hour and is renewed every 30 minutes, so it stops by itself when Home Assistant is gone. A clamp that the
-  controller streams itself never gets one, and the controller's own streams are never changed; if the controller
-  starts streaming a clamp later, the integration's stream for it is stopped. The controller has six live measuring
-  channels for metering modules, shared by streams and Report Instant Usage; when all are in use, no stream is started
-  and the log says so. Each clamp also gets a **Start Live Stream** button (under Configuration) to start or renew it by
-  hand. If no values arrive within about 30 seconds of starting, a warning in the log says the controller may have
-  refused it (MQTT 5 reports this as `0x87 Not authorized`) or that all channels are in use.
-  With this option on, the **digital electricity meter** (P1 port) is also supported: power consumption and production,
-  power and current per phase, the quarter-hour average demand, the monthly peak, and the consumption and production
-  counters per tariff. Its values only come from the controller's own stream for the meter; the integration never
-  starts a stream for it. Without such a stream, or when it sends no values for 180 seconds, the meter's sensors are
-  unavailable. The tariff counters (tariff 1 is the low tariff, tariff 2 the normal tariff) only update when they
-  change, so they can read unknown for a while after a restart. The meter only reports consumption per phase: a phase
-  that feeds energy back shows 0 W; the injection is only available as a total (Electrical Power Production).
-
-Changing an option reloads the integration.
+**Note**: Statistics are only imported for devices with measurement properties (electrical energy, gas volume, water volume, gas cost, water cost).
 
 ## FAQ
 
@@ -842,51 +887,6 @@ find it by searching for `Received device list:`. The device list itself is a la
 If you don't feel comfortable sharing this device list in a public issue, you can send it to me via
 mail: `niko-ha [at] verkoyen [dot] eu`.
 
-
-## Statistics Import
-
-The integration can import measurement data (energy, gas, water, and gas and water costs) from devices as Home Assistant statistics. This allows you to track historical usage and view trends over time in the Energy Dashboard or History panel.
-
-### Setup
-
-During initial setup, you can configure:
-
-* **Enable statistics**: Toggle to enable/disable periodical statistics retrieval via REST API
-
-* **Import statistics**: One-time import of historical data (hourly data for the last two months, daily data up to 10 years back)
-
-> **⚠️ WARNING: Longterm Statistics Import**
->
-> The longterm statistics import does **not** check if the data is already present in Home Assistant.
-> Running this import multiple times will duplicate data and can corrupt or make your statistics unusable.
-> **Only use the longterm import if you are sure there is no previous data for the selected devices and time range.**
->
-> The recent data import is safe: it will only import new data since the last stored statistic and will not duplicate or overwrite existing statistics.
-
-### Service
-
-The integration also exposes a service to manually import statistics which you can use if you chose not to import data during setup or want to manually control when data is imported:
-
-**Service**: `nhc2.import_statistics`
-
-**Parameters**:
-* `import_type` (optional): Type of import to perform
-  * `recent` - Import only recent data (default)
-  * `longterm` - Import only long term data (see above warning)
-  * `both` - Import both long term and recent data (see above warning)
-* `config_entry_id` (optional): The controller to import from. By default, statistics are imported for all your
-  controllers.
-
-**Example**:
-```yaml
-service: nhc2.import_statistics
-data:
-  import_type: recent
-```
-
-Use this service if you need to manually trigger a statistics update outside the automatic hourly schedule.
-
-**Note**: Statistics are only imported for devices with measurement properties (electrical energy, gas volume, water volume, gas cost, water cost).
 
 ## Development
 
