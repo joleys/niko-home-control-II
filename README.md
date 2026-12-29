@@ -883,8 +883,8 @@ logger:
 When this is done you will need to restart Home Assistant. After that you can see the device list in the logs. You can
 find it by searching for `Received device list:`. The device list itself is a large JSON string.
 
-If you don't feel comfortable sharing this device list in a public issue, you can send it to me via
-mail: `niko-ha [at] verkoyen [dot] eu`.
+If you don't feel comfortable sharing this device list in a public issue, you can send it via
+mail: `niko-ha [at] verkoyen [dot] eu` and `niko-ha [at] leys [dot] me`.
 
 
 ## Development
