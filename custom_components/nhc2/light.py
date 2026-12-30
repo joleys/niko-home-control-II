@@ -20,6 +20,9 @@ from .hub import async_get_hub
 
 _LOGGER = logging.getLogger(__name__)
 
+# No limit: values are pushed, and the gateway bundles the commands
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
         hass: HomeAssistant,

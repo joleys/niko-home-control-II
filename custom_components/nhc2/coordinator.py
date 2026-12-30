@@ -311,6 +311,10 @@ class StatisticsCoordinator:
             statistics_data = await self._fetch_hourly_data(device, property_name, start_time, end_time)
 
         if not statistics_data:
+            if not self._measurements_client.available:
+                # Already reported by the client, for all measurements together
+                return
+
             if statistic_id in self._reported_empty:
                 _LOGGER.debug(f"Still no measurement data for {statistic_id}")
             else:

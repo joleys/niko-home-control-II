@@ -112,6 +112,8 @@ class CoCo:
             'controller': CocoController()
         }
         self._entries_initialized = False
+        # None until the first connection, False while a connection is lost
+        self._connected = None
         # Device types we have already reported as unsupported, so each one is
         # named once instead of on every devices.list.
         self._unsupported_classnames = set()
@@ -239,7 +241,11 @@ class CoCo:
 
         def _on_connect(client, userdata, flags, rc):
             if rc == 0:
-                _LOGGER.debug('Connected to MQTT broker')
+                if self._connected is False:
+                    _LOGGER.info('Connection to the controller at %s is restored', self._address)
+                else:
+                    _LOGGER.debug('Connected to MQTT broker')
+                self._connected = True
 
                 # Subscribe to the MQTT topics
                 client.subscribe(self._profile_creation_id + MQTT_TOPIC_SUFFIX_RSP, qos=1)
@@ -286,7 +292,10 @@ class CoCo:
             if not self._keep_thread_running:
                 # We are disconnecting ourselves (unload or shutdown)
                 return
-            _LOGGER.warning('Disconnected from MQTT broker')
+            # Also called for every refused reconnect: report the loss only once
+            if self._connected:
+                _LOGGER.info('Connection to the controller at %s is lost, reconnecting', self._address)
+                self._connected = False
             for device in list(self._device_instances.values()):
                 device.set_disconnected()
             self._activity.disconnected()

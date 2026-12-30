@@ -17,6 +17,9 @@ class MeasurementsClient:
         self._port = port
         self._base_url = f"https://{host}:{port}/measurements/v1"
         self._session: Optional[aiohttp.ClientSession] = None
+        # Failures are reported once, until the request works again
+        self._available = True
+        self._failed_measurements: set[tuple[str, str]] = set()
         
         # Use provided SSL context or create a basic one (cert loading done externally)
         if ssl_context:
@@ -26,6 +29,21 @@ class MeasurementsClient:
             # Certificates should be loaded by the caller to avoid blocking I/O
             self._ssl_context = ssl.create_default_context()
             self._ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+
+    @property
+    def available(self) -> bool:
+        """False while the measurements API cannot be reached."""
+        return self._available
+
+    def _set_unavailable(self, error: Exception) -> None:
+        if self._available:
+            _LOGGER.info('The measurements of %s are unavailable: %s', self._host, str(error) or type(error).__name__)
+        self._available = False
+
+    def _set_available(self) -> None:
+        if not self._available:
+            _LOGGER.info('The measurements of %s are available again', self._host)
+        self._available = True
 
     def _get_session(self) -> aiohttp.ClientSession:
         """Get or create aiohttp session with increased buffer size for large responses."""
@@ -100,7 +118,11 @@ class MeasurementsClient:
             _LOGGER.debug(f"Property {property_name} not found for device {device_uuid}")
         else:
             text = await response.text()
-            _LOGGER.warning(
+            measurement = (device_uuid, property_name)
+            level = logging.DEBUG if measurement in self._failed_measurements else logging.WARNING
+            self._failed_measurements.add(measurement)
+            _LOGGER.log(
+                level,
                 f"Failed to get aggregated measurements for "
                 f"{device_uuid}/{property_name}: HTTP {response.status}, Response: {text[:500]}"
             )
@@ -129,13 +151,18 @@ class MeasurementsClient:
             async with session.get(url, params=params, ssl=self._ssl_context) as response:
                 if response.status == 200:
                     data = await response.read()
+                    self._set_available()
+                    self._failed_measurements.discard((device_uuid, property_name))
                     return self._process_successful_response(data, device_uuid, property_name, interval)
                 else:
                     await self._handle_error_response(response, device_uuid, property_name)
+                    self._set_available()
                     return None
         except aiohttp.ClientError as e:
-            _LOGGER.error(
-                f"Error getting aggregated measurements for "
-                f"{device_uuid}/{property_name}: {e}"
-            )
+            self._set_unavailable(e)
+            _LOGGER.debug(f"Error getting aggregated measurements for {device_uuid}/{property_name}: {e}")
             return None
+        except TimeoutError as e:
+            # Stops the import, so that it does not wait again for every measurement
+            self._set_unavailable(e)
+            raise

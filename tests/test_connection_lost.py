@@ -65,3 +65,24 @@ def test_disconnecting_on_purpose_does_not_update_entities(gateway):
     client.on_disconnect(client, None, 0)
 
     entity.schedule_update_ha_state.assert_not_called()
+
+
+def test_a_lost_connection_is_logged_once_and_so_is_its_return(gateway, caplog):
+    coco, client = gateway
+    caplog.set_level('INFO', logger=coco_module.__name__)
+
+    client.on_connect(client, None, {}, 0)
+    assert caplog.messages == []
+
+    # Every failed reconnect can report a disconnect again
+    for _ in range(3):
+        client.on_disconnect(client, None, 7)
+    assert caplog.messages == ['Connection to the controller at nhc2.local is lost, reconnecting']
+
+    client.on_connect(client, None, {}, 0)
+    assert caplog.messages[1:] == ['Connection to the controller at nhc2.local is restored']
+    assert {record.levelname for record in caplog.records} == {'INFO'}
+
+    # The next outage is reported again
+    client.on_disconnect(client, None, 7)
+    assert len(caplog.messages) == 3
