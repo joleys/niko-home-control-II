@@ -69,6 +69,8 @@ class CocoStreamListener:
         self._stale_reported = set()
         # device uuid -> time we started a stream of our own and still wait for its first value.
         self._awaiting_values = {}
+        # Devices whose stream we started but that never sent a value (until one arrives).
+        self._unanswered = set()
 
         self._stop_event = threading.Event()
         self._watchdog_thread = None
@@ -160,6 +162,7 @@ class CocoStreamListener:
                 self._last_seen[uuid] = now
                 self._stale_reported.discard(uuid)
                 self._awaiting_values.pop(uuid, None)
+                self._unanswered.discard(uuid)
                 updates.append((uuid, prop, item['value']))
         return updates
 
@@ -200,6 +203,28 @@ class CocoStreamListener:
         return {stream_id: pairs for stream_id, pairs in self._subscriptions.items()
                 if _is_active(self._end_times.get(stream_id, 0), now)}
 
+    def status(self) -> dict:
+        """The active streams and the devices we read from them, for the diagnostics download."""
+        now = self._clock()
+        with self._lock:
+            return {
+                'streams': [{
+                    'stream_id': stream_id,
+                    'started_by': 'integration' if self.is_own_stream(stream_id) else 'controller',
+                    'end_time': self._end_times.get(stream_id),
+                    'devices': [{'device': uuid, 'property': prop} for uuid, prop in sorted(pairs)],
+                } for stream_id, pairs in self._active_locked().items()],
+                'devices': [{
+                    'device': uuid,
+                    'streamed': self._is_streamed_locked(uuid, now),
+                    # Also set when a stream is first seen, before its first value
+                    'seconds_since_last_value': round(now - self._last_seen[uuid])
+                    if uuid in self._last_seen else None,
+                    'waiting_for_first_value': uuid in self._awaiting_values,
+                    'own_stream_unanswered': uuid in self._unanswered,
+                } for uuid in sorted(self._tracked)],
+            }
+
     def own_unsubscription(self, device_uuid: str) -> tuple:
         """Topic and payload of a STREAM_UNSUB for our own stream of this device."""
         stream_id = self.own_stream_id(device_uuid)
@@ -231,6 +256,7 @@ class CocoStreamListener:
                           if now - started >= self._start_timeout_seconds]
             for uuid in unanswered:
                 del self._awaiting_values[uuid]
+                self._unanswered.add(uuid)
         return unanswered
 
     def check_stale(self) -> list:

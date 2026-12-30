@@ -1,0 +1,34 @@
+name: Problem or unsupported device
+description: Something does not work, or a device is missing in Home Assistant
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What did you expect, and how can we see it happen ourselves? For an unsupported device, tell us what it is.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >
+        Drag the diagnostics file into this field.
+        [How to download it](https://github.com/joleys/niko-home-control-II#download-diagnostics).
+        Names are shortened and your token and addresses are left out, but have a look before you share it.
+        No download available, because the integration does not load? Say so here and add the logs below.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the integration
+      placeholder: v4.26.0
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Anything in the Home Assistant logs about nhc2.
+      render: text
