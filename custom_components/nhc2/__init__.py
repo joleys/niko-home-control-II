@@ -268,11 +268,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: Nhc2ConfigEntry) -> bool
     @callback
     def on_refused(code: int) -> None:
         """The controller refused a reconnect."""
-        _LOGGER.error(MQTT_RC_CODES[code])
         if code in AUTH_FAILURES:
+            _LOGGER.error(MQTT_RC_CODES[code])
             # The token expired or was revoked: stop trying and ask for a new one
             hass.async_add_executor_job(coco.disconnect)
             entry.async_start_reauth(hass)
+        else:
+            # The gateway keeps trying and has already reported the lost connection
+            _LOGGER.debug(MQTT_RC_CODES[code])
 
     _LOGGER.debug('Connecting to %s', entry.data[CONF_HOST])
     async with platforms_lock:
@@ -287,7 +290,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: Nhc2ConfigEntry) -> bool
     if entry.options.get(CONF_ENABLE_STATISTICS, False):
         async def update_statistics_periodically(now):
             """Periodic task to update statistics."""
-            await statistics_coordinator.async_import_recent_data()
+            try:
+                await statistics_coordinator.async_import_recent_data()
+            except TimeoutError:
+                # The client has reported this; the next import continues where this one stopped
+                _LOGGER.debug("The controller did not answer in time, trying again in an hour")
 
         entry.async_on_unload(async_track_time_change(
             hass,
