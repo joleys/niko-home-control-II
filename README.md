@@ -854,8 +854,8 @@ off. It is only re-enabled when the stream goes silent.
 
 This is because this device is not supported (yet) or this device can't be controlled through the API.
 
-Feel free to create an [issue on Github](https://github.com/joleys/niko-home-control-II/issues). Please include your
-[device list](#i-need-to-see-the-device-list).
+Feel free to create an [issue on Github](https://github.com/joleys/niko-home-control-II/issues). Please attach the
+[diagnostics](#download-diagnostics).
 
 ### I don't have/use the Energy Home, but it is present in the integration
 
@@ -864,7 +864,31 @@ used.
 
 If you do not want to see / record / ... you can disable the device in the integration.
 
+### Download diagnostics
+
+The diagnostics are a file with what is needed to solve most problems and to add support for new devices:
+
+* the full device list as the controller sent it, and for each device if it is supported, skipped, unsupported or failed
+* the versions of the controller, Home Assistant and the integration, and the options you chose
+* the state of the connection and of the [live streams](#options)
+* the last 100 events from the controller, and the last 50 commands to it
+
+To download it, go to Settings → Devices & Services → Niko Home Control II, open the menu (⋮) next to your controller
+and click Download diagnostics. For a problem with one device, use Download diagnostics on the page of that device.
+
+If you want to report a problem with how a device behaves, let it happen first and download the diagnostics right after.
+
+The file is meant to be shared: names of devices and locations are shortened ("Slaapkamer Emma" becomes "Sla*****"),
+UUIDs are replaced by labels like `device-12`, and your token and any MAC and IP addresses are left out. It does show
+which devices you have and what they did recently. Have a look at the file before you share it.
+
+Home Assistant only offers the download when the integration is loaded. If the setup fails, include the
+[logs](#found-a-bug) instead.
+
 ### I need to see the device list
+
+The easiest way is to [download the diagnostics](#download-diagnostics). The device list is also written to the logs,
+with all names and ids in it.
 
 First you will need to enable debug logging for the integration. You can enable debug logging for this integration by
 adding the following to your `configuration.yaml` file:
@@ -935,6 +959,7 @@ Before creating an issue:
 If you create an issue:
 
 * Mention which version of Home Assistant you are using.
+* Attach the [diagnostics](#download-diagnostics).
 * Include relevant logs from Home Assistant. You can enable debug logging for this integration by adding the following
   to
   your `configuration.yaml` file:

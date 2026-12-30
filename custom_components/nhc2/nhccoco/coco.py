@@ -5,6 +5,7 @@ import threading
 from time import sleep
 from .mqtt import NHCMQTTClient
 from .stream import CocoStreamListener
+from .activity import ActivityLog
 
 from .devices.accesscontrol_action import CocoAccesscontrolAction
 from .devices.airco_hvac import CocoAircoHvac
@@ -115,6 +116,12 @@ class CoCo:
         # named once instead of on every devices.list.
         self._unsupported_classnames = set()
 
+        # For the diagnostics download: the devices as the controller described them, also those
+        # we do not support, and what happened recently.
+        self._device_records = {}
+        self._system_info = None
+        self._activity = ActivityLog()
+
         # Read live clamp values from the controller's own streams instead
         # of relying on ReportInstantUsage. We only listen to the controller's streams; we only
         # publish on stream/control under our own stream id, for clamps it does not stream.
@@ -137,6 +144,7 @@ class CoCo:
     def connect(self, on_connection_refused=None):
         def _on_message(client, userdata, message):
             topic = message.topic
+            self._activity.message_received()
 
             # Controller-owned streams (stream/control/+ and stream/data/+), see stream.py
             if self._stream is not None and CocoStreamListener.handles(topic):
@@ -144,10 +152,13 @@ class CoCo:
                 return
 
             response = json.loads(message.payload)
+            if topic == self._profile_creation_id + MQTT_TOPIC_SUFFIX_EVT:
+                self._activity.event(response)
 
             # System info response (/system/rsp, method: systeminfo.publish)
             if topic == self._profile_creation_id + MQTT_TOPIC_PUBLIC_RSP and \
                     response[MQTT_DATA_METHOD] == MQTT_DATA_METHOD_SYSINFO_PUBLISH:
+                self._system_info = response
                 self._system_info_callback(response)
 
             # Device list response (/control/devices/rsp, method: devices.list)
@@ -242,6 +253,8 @@ class CoCo:
                     self._stream.on_connected()
                     self._start_stream_manager()
 
+                self._activity.connected()
+
                 # ask the system information
                 client.publish(
                     self._profile_creation_id + MQTT_TOPIC_PUBLIC_CMD,
@@ -276,6 +289,7 @@ class CoCo:
             _LOGGER.warning('Disconnected from MQTT broker')
             for device in list(self._device_instances.values()):
                 device.set_disconnected()
+            self._activity.disconnected()
 
         # Configure the callbacks
         self._client.on_message = _on_message
@@ -300,6 +314,38 @@ class CoCo:
 
     def get_device_instances(self, device_class):
         return [device for device in self._device_instances.values() if isinstance(device, device_class)]
+
+    @property
+    def device_records(self) -> dict:
+        """Every device in the devices list by uuid: its description and what we did with it."""
+        return dict(self._device_records)
+
+    @property
+    def system_info(self) -> dict | None:
+        return self._system_info
+
+    @property
+    def activity(self) -> ActivityLog:
+        return self._activity
+
+    def get_device(self, uuid):
+        return self._device_instances.get(uuid)
+
+    def stream_status(self) -> dict | None:
+        """The live streams and the measuring channels in use, None when streaming is off."""
+        if self._stream is None:
+            return None
+        return {
+            'measuring_channels': STREAM_MEASURING_CHANNELS,
+            'measuring_channels_in_use': len(self._measuring_channels_in_use()),
+            **self._stream.status(),
+        }
+
+    def _measuring_channels_in_use(self) -> set:
+        """The devices that use a measuring channel, through a stream or ReportInstantUsage."""
+        return self._stream.streamed_devices() | {
+            clamp.uuid for clamp in self.get_device_instances(CocoElectricityClampCentralmeter)
+            if clamp.is_report_instant_usage}
 
     @property
     def streaming_enabled(self) -> bool:
@@ -384,9 +430,7 @@ class CoCo:
                     _LOGGER.info('The controller now streams %s itself, stopping our stream', device.uuid)
                     self.stop_own_stream(device.uuid)
                 continue
-            in_use = self._stream.streamed_devices() | {
-                clamp.uuid for clamp in self.get_device_instances(CocoElectricityClampCentralmeter)
-                if clamp.is_report_instant_usage}
+            in_use = self._measuring_channels_in_use()
             if device.uuid not in in_use and len(in_use) >= STREAM_MEASURING_CHANNELS:
                 if device.uuid not in self._stream_channel_warned:
                     self._stream_channel_warned.add(device.uuid)
@@ -457,6 +501,7 @@ class CoCo:
             sem.release()
             if device_commands_to_process is not None:
                 command = process_device_commands(device_commands_to_process)
+                self._activity.command(command)
                 _LOGGER.debug(f'→ Publishing device control command: {json.dumps(command)}')
                 self._client.publish(
                     self._profile_creation_id + MQTT_TOPIC_SUFFIX_CMD,
@@ -480,6 +525,7 @@ class CoCo:
         changes = False
         devices = extract_devices(response)
         for device in devices:
+            self._device_records.pop(device[MQTT_DATA_PARAMS_DEVICES_UUID], None)
             if device[MQTT_DATA_PARAMS_DEVICES_UUID] in self._device_instances:
                 _LOGGER.info(f"Removing device {device[MQTT_DATA_PARAMS_DEVICES_UUID]} from devices list")
                 self._device_instances.pop(device[MQTT_DATA_PARAMS_DEVICES_UUID])
@@ -492,7 +538,17 @@ class CoCo:
 
         devices = extract_devices(response)
         changes = False
+        # A devices list replaces what we knew, devices.added only adds to it
+        if response.get(MQTT_DATA_METHOD) != MQTT_DATA_METHOD_DEVICES_ADDED:
+            self._device_records = {}
+
+        def remember(device, classname, status, error=None):
+            self._device_records[device.get(MQTT_DATA_PARAMS_DEVICES_UUID)] = {
+                'status': status, 'class': classname, 'error': error, 'description': device,
+            }
+
         for device in devices:
+            classname = None
             try:
                 # Try to find the class for the device with the technology included
                 # This is the most specific class, as for some devices the technology is important.
@@ -518,6 +574,7 @@ class CoCo:
                     'CocoGenericHvacInterface'
                 ]:
                     _LOGGER.debug(f"Skipping {device[MQTT_DATA_PARAMS_DEVICES_UUID]} of {classname}")
+                    remember(device, classname, 'skipped')
                     continue
 
                 try:
@@ -623,12 +680,14 @@ class CoCo:
                     'CocoZonevalveHvac'
                 ]:
                     _LOGGER.debug(f"Skipping {device[MQTT_DATA_PARAMS_DEVICES_UUID]} of {classname}")
+                    remember(device, classname, 'skipped')
                     continue
 
                 if (not device.get(MQTT_DATA_PARAMS_DEVICES_PROPERTIES) and classname in [
                     'CocoGenericFan'
                 ]):
                     _LOGGER.debug(f"Skipping {device[MQTT_DATA_PARAMS_DEVICES_UUID]} of {classname} - no properties")
+                    remember(device, classname, 'skipped')
                     continue
 
                 device_class = getattr(sys.modules[__name__], classname, None)
@@ -638,6 +697,7 @@ class CoCo:
                     # class for is unsupported rather than broken. Say so once
                     # per type -- these reports are how device support grows --
                     # and then stop repeating it on every devices.list.
+                    remember(device, classname, 'unsupported')
                     if classname in self._unsupported_classnames:
                         _LOGGER.debug(
                             f"Skipping {device[MQTT_DATA_PARAMS_DEVICES_UUID]} "
@@ -648,15 +708,18 @@ class CoCo:
                         _LOGGER.warning(
                             f"Device type {classname} is not supported yet, "
                             f"skipping {device[MQTT_DATA_PARAMS_DEVICES_UUID]}. "
-                            f"Please report it so it can be added."
+                            f"Please report it with the diagnostics of the integration so it can be added: "
+                            f"https://github.com/joleys/niko-home-control-II#download-diagnostics"
                         )
                     continue
 
                 instance = device_class(json_to_map(device))
                 self._device_instances[instance.uuid] = instance
+                remember(device, classname, 'supported')
                 _LOGGER.debug(f"Added device {instance.uuid} of class {classname}")
                 changes = True
             except Exception as e:
+                remember(device, classname, 'failed', f'{type(e).__name__}: {e}')
                 _LOGGER.warning(f"Could not add device of class {classname}: {e}")
 
         return changes
