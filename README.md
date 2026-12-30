@@ -3,13 +3,9 @@
 License: [MIT](LICENSE)
 
 This custom component will allow you to integrate you Niko Connected Controller II in Home Assistant.
-You can use a touchscreen profile or the Hobby API account.
 
 This integration communicates directly with the controller. You only need internet when activating/renewing the Hobby
-API. If you use a touch screen profile, this isn't even needed.
-
-**IMPORTANT**: There is an issue with the touch profiles, so the only supported way to configure the controller is the
-Niko Hobby API.
+API. The only supported way to configure the controller is the Niko Hobby API.
 
 ## Acknowledgements
 
