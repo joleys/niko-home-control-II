@@ -2,7 +2,6 @@
   "domain": "nhc2",
   "name": "Niko Home Control II",
   "codeowners": [
-    "@filipvh",
     "@joleys",
     "@tijsverkoyen"
   ],
