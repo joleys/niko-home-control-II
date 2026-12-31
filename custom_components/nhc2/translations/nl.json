@@ -147,12 +147,14 @@
         "data": {
           "enable_statistics": "Statistieken inschakelen",
           "prefix_location_in_device_name": "Toestelnamen laten voorafgaan door hun Niko-locatie",
-          "enable_streaming": "Live streaming van meetwaarden"
+          "enable_streaming": "Live streaming van meetwaarden",
+          "video_door_station_password": "Wachtwoord van de videobuitenpost"
         },
         "data_description": {
           "enable_statistics": "Haal elk uur de metingen van energie, gas en water op en importeer ze als statistieken.",
           "prefix_location_in_device_name": "Neem ook de Niko-locatie op in de naam van een toestel, bijvoorbeeld 'Keuken Licht' in plaats van 'Licht'.",
-          "enable_streaming": "Lees live waarden uit de streams van de controller. Nodig voor de digitale P1-meter."
+          "enable_streaming": "Lees live waarden uit de streams van de controller. Nodig voor de digitale P1-meter.",
+          "video_door_station_password": "Vul voor livebeelden en foto's het wachtwoord uit de Niko-programmeersoftware in. Laat dit veld leeg om het huidige wachtwoord te behouden."
         }
       }
     }

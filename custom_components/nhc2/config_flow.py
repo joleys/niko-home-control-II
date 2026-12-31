@@ -13,11 +13,13 @@ from .const import (
     DOMAIN,
     DEFAULT_USERNAME,
     DEFAULT_PORT,
+    DEFAULT_VIDEO_DOOR_STATION_PASSWORD,
     CONF_ENABLE_STATISTICS,
     CONF_ENABLE_STREAMING,
     CONF_IMPORT_HISTORICAL_STATISTICS,
     CONF_HISTORICAL_STATISTICS_IMPORTED,
     CONF_PREFIX_LOCATION_IN_DEVICE_NAME,
+    CONF_VIDEO_DOOR_STATION_PASSWORD,
 )
 
 REAUTH_SCHEMA = vol.Schema(
@@ -254,8 +256,14 @@ class Nhc2OptionsFlowHandler(config_entries.OptionsFlow):
                 CONF_IMPORT_HISTORICAL_STATISTICS: self._config_entry.options.get(CONF_IMPORT_HISTORICAL_STATISTICS, False),
                 CONF_HISTORICAL_STATISTICS_IMPORTED: self._config_entry.options.get(CONF_HISTORICAL_STATISTICS_IMPORTED, False),
             }
-            # Merge user input with preserved options
-            return self.async_create_entry(title="", data={**preserved_options, **user_input})
+            options = {**preserved_options, **user_input}
+            # Keep the saved password out of the form. A blank field leaves it unchanged.
+            password = options.pop(CONF_VIDEO_DOOR_STATION_PASSWORD, None) or self._config_entry.options.get(
+                CONF_VIDEO_DOOR_STATION_PASSWORD
+            )
+            if password and password != DEFAULT_VIDEO_DOOR_STATION_PASSWORD:
+                options[CONF_VIDEO_DOOR_STATION_PASSWORD] = password
+            return self.async_create_entry(title="", data=options)
 
         # Get current options
         current_enable = self._config_entry.options.get(CONF_ENABLE_STATISTICS, False)
@@ -269,5 +277,8 @@ class Nhc2OptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Optional(CONF_PREFIX_LOCATION_IN_DEVICE_NAME, default=current_prefix): bool,
                 # Opt-in, off by default
                 vol.Optional(CONF_ENABLE_STREAMING, default=current_streaming): bool,
+                vol.Optional(CONF_VIDEO_DOOR_STATION_PASSWORD): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
             })
         )
