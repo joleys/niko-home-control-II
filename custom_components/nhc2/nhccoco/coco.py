@@ -34,6 +34,7 @@ from .devices.gate_action import CocoGateAction
 from .devices.generic_action import CocoGenericAction
 from .devices.generic_domestichotwaterunit import CocoGenericDomestichotwaterunit
 from .devices.generic_energyhome import CocoGenericEnergyhome
+from .devices.generic_energymanager import CocoGenericEnergymanager
 from .devices.flux_fan import CocoFluxFan
 from .devices.generic_fan import CocoGenericFan
 from .devices.generic_hvac import CocoGenericHvac
@@ -675,6 +676,12 @@ class CoCo:
                     'CocoPushbuttonx4Pushbuttoninterface',
                     'CocoPushbuttonx1Smartpanel',
                     'CocoPushbuttonx2Smartpanel',
+                    'CocoRemotex1Easywavepanel',
+                    'CocoRemotex1Panel',
+                    'CocoRemotex4Easywavepanel',
+                    'CocoRemotex4Panel',
+                    'CocoRemotex15Easywavepanel',
+                    'CocoRemotex15Panel',
                     'CocoRolldownshutterSmartmotor',
                     'CocoRolldownshutterMotor',
                     'CocoSocketRelay',

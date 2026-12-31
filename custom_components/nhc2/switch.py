@@ -17,6 +17,7 @@ from .entities.generic_chargingstation_boost import Nhc2GenericChargingstationBo
 from .entities.generic_domestichotwaterunit_boost import Nhc2GenericDomestichotwaterunitBoostEntity
 from .entities.generic_energyhome_disable_report_instant_usage_re_enabling import \
     Nhc2GenericEnergyhomeDisableReportInstantUsageReEnablingEntity
+from .entities.generic_energymanager_enabled import Nhc2GenericEnergymanagerEnabledEntity
 from .entities.generic_fan_boost import Nhc2GenericFanBoostEntity
 from .entities.generic_hvac_overrule_active import Nhc2GenericHvacOverruleActiveEntity
 from .entities.generic_inverter_disable_report_instant_usage_re_enabling import \
@@ -53,6 +54,7 @@ from .nhccoco.devices.electricity_clamp_centralmeter import CocoElectricityClamp
 from .nhccoco.devices.generic_action import CocoGenericAction
 from .nhccoco.devices.generic_domestichotwaterunit import CocoGenericDomestichotwaterunit
 from .nhccoco.devices.generic_energyhome import CocoGenericEnergyhome
+from .nhccoco.devices.generic_energymanager import CocoGenericEnergymanager
 from .nhccoco.devices.generic_fan import CocoGenericFan
 from .nhccoco.devices.generic_hvac import CocoGenericHvac
 from .nhccoco.devices.generic_inverter import CocoGenericInverter
@@ -258,6 +260,16 @@ async def async_setup_entry(
             entities.append(
                 Nhc2GenericEnergyhomeDisableReportInstantUsageReEnablingEntity(device_instance, hub, gateway)
             )
+
+        async_add_entities(entities)
+
+    device_instances = gateway.get_device_instances(CocoGenericEnergymanager)
+    _LOGGER.info('→ Found %s Energy Managers', len(device_instances))
+    if len(device_instances) > 0:
+        entities = []
+        for device_instance in device_instances:
+            if device_instance.supports_enabled:
+                entities.append(Nhc2GenericEnergymanagerEnabledEntity(device_instance, hub, gateway))
 
         async_add_entities(entities)
 

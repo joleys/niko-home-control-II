@@ -543,6 +543,16 @@ long-term statistics, see [Statistics Import](#statistics-import).
 __Remark:__ There a more properties to this device, but these are not documented so it is difficult to know what they
 report exactly.
 
+### Energy Manager
+
+The energy manager of the controller, which steers devices. Without devices to steer, its status stays Idle.
+
+#### Entities
+
+* **Status Enum Sensor**, what the energy manager is doing. Possible values: Idle, Active, Error
+* **Status Reason Sensor**, the explanation the controller gives for the status, for example `no devices to steer`
+* **Enabled Switch**, turns the energy manager on or off
+
 ### NHC Outdoor Video Door Station
 
 This is exposed as a camera.
