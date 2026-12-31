@@ -18,7 +18,7 @@ from custom_components.nhc2.nhccoco import coco as coco_module
 from custom_components.nhc2.nhccoco.activity import MAX_EVENTS, ActivityLog
 
 LIGHT = '11111111-aaaa-4aaa-8aaa-111111111111'
-MANAGER = '22222222-bbbb-4bbb-8bbb-222222222222'
+UNKNOWN = '22222222-bbbb-4bbb-8bbb-222222222222'
 PANEL = '33333333-cccc-4ccc-8ccc-333333333333'
 BROKEN = '44444444-dddd-4ddd-8ddd-444444444444'
 CLAMP = '55555555-eeee-4eee-8eee-555555555555'
@@ -37,7 +37,7 @@ def device(uuid, model, type_, name, **extra):
 DEVICES = [
     device(LIGHT, 'light', 'action', 'Bureaulamp Emma', Properties=[{'Status': 'Off'}],
            PropertyDefinitions=[{'Status': {'CanControl': 'true', 'Description': 'Choice(On,Off)'}}]),
-    device(MANAGER, 'generic', 'energymanager', 'energymanager', Properties=[{'IpAddress': '3232235777'}],
+    device(UNKNOWN, 'generic', 'futuredevice', 'futuredevice', Properties=[{'IpAddress': '3232235777'}],
            PropertyDefinitions=[{'IpAddress': {'HasStatus': 'true', 'Description': 'Text'}}]),
     device(PANEL, 'pushbuttonx1', 'panel', 'Knop gang'),
     {key: value for key, value in device(BROKEN, 'light', 'action', 'Defect').items() if key != 'Identifier'},
@@ -96,7 +96,7 @@ def test_every_device_is_listed_with_what_happened_to_it(entry):
 
     assert [(d['status'], d['class']) for d in devices] == [
         ('supported', 'CocoLightAction'),
-        ('unsupported', 'CocoGenericEnergymanager'),
+        ('unsupported', 'CocoGenericFuturedevice'),
         ('skipped', 'CocoPushbuttonx1Panel'),
         ('failed', 'CocoLightAction'),
         ('supported', 'CocoElectricityClampCentralmeter'),
@@ -120,7 +120,7 @@ def test_no_personal_data_in_the_download(client, entry):
     text = json.dumps(download(entry))
 
     for secret in ('Emma', 'Bureaulamp', 'Zonnepanelen', 'Slaapkamer', '00:11:22', '3232235777', '192.168.1.50',
-                   'nhc2.local', TOKEN, LIGHT, MANAGER, PANEL, BROKEN, CLAMP, LOCATION):
+                   'nhc2.local', TOKEN, LIGHT, UNKNOWN, PANEL, BROKEN, CLAMP, LOCATION):
         assert secret.lower() not in text.lower()
     assert 'Bur*****' in text
     assert 'Sla*****' in text
@@ -272,11 +272,11 @@ def test_without_live_streaming(gateway, entry):
 
 
 def test_a_new_devices_list_and_removals_update_the_devices(gateway, client):
-    send(client, 'control/devices/evt', 'devices.removed', [{'Uuid': MANAGER}])
-    assert MANAGER not in gateway.device_records
+    send(client, 'control/devices/evt', 'devices.removed', [{'Uuid': UNKNOWN}])
+    assert UNKNOWN not in gateway.device_records
 
     send(client, 'control/devices/evt', 'devices.added', [DEVICES[1]])
-    assert gateway.device_records[MANAGER]['status'] == 'unsupported'
+    assert gateway.device_records[UNKNOWN]['status'] == 'unsupported'
     assert LIGHT in gateway.device_records
 
     send(client, 'control/devices/rsp', 'devices.list', [DEVICES[0]])

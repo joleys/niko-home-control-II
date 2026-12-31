@@ -75,6 +75,8 @@ from .entities.flux_fan_air_quality import Nhc2FluxFanAirQualityEntity
 from .entities.flux_fan_co2 import Nhc2FluxFanCo2Entity
 from .entities.flux_fan_coupling_status import Nhc2FluxFanCouplingStatusEntity
 from .entities.flux_fan_humidity import Nhc2FluxFanHumidityEntity
+from .entities.generic_energymanager_status import Nhc2GenericEnergymanagerStatusEntity
+from .entities.generic_energymanager_status_reason import Nhc2GenericEnergymanagerStatusReasonEntity
 from .entities.generic_fan_co2 import Nhc2GenericFanCo2Entity
 from .entities.generic_fan_coupling_status import Nhc2GenericFanCouplingStatusEntity
 from .entities.generic_fan_humidity import Nhc2GenericFanHumidityEntity
@@ -124,6 +126,7 @@ from .nhccoco.devices.gate_action import CocoGateAction
 from .nhccoco.devices.garagedoor_action import CocoGaragedoorAction
 from .nhccoco.devices.generic_domestichotwaterunit import CocoGenericDomestichotwaterunit
 from .nhccoco.devices.generic_energyhome import CocoGenericEnergyhome
+from .nhccoco.devices.generic_energymanager import CocoGenericEnergymanager
 from .nhccoco.devices.flux_fan import CocoFluxFan
 from .nhccoco.devices.generic_fan import CocoGenericFan
 from .nhccoco.devices.generic_hvac import CocoGenericHvac
@@ -382,6 +385,18 @@ async def async_setup_entry(
                 )
             if device_instance.supports_electrical_power_consumption:
                 entities.append(Nhc2GenericEnergyhomeElectricalPowerConsumptionEntity(device_instance, hub, gateway))
+
+        async_add_entities(entities)
+
+    device_instances = gateway.get_device_instances(CocoGenericEnergymanager)
+    _LOGGER.info('→ Found %s Energy Managers', len(device_instances))
+    if len(device_instances) > 0:
+        entities = []
+        for device_instance in device_instances:
+            if device_instance.supports_status:
+                entities.append(Nhc2GenericEnergymanagerStatusEntity(device_instance, hub, gateway))
+            if device_instance.supports_status_reason:
+                entities.append(Nhc2GenericEnergymanagerStatusReasonEntity(device_instance, hub, gateway))
 
         async_add_entities(entities)
 
