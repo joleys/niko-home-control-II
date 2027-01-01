@@ -586,7 +586,8 @@ shell_command:
   doorphone_unmute: curl -u admin:123qwe http://192.168.X.X/api/v1/mute_set?mute=off
 ```
 
-__Remark:__ Replace the IP address with the IP address of your doorstation. Note that this will only work if your camera
+__Remark:__ Replace the IP address with the IP address of your doorstation, and edit the password (`123qwe`) in the
+examples to match your installation if you changed it in the Niko programming software. Note that this will only work if your camera
 is not directly connected to the controller.
 
 More information can be found in the API documention and manual of the RobinsIP doorstation:
