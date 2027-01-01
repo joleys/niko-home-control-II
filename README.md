@@ -1,7 +1,7 @@
 # Niko Home Control II Home Assistant Integration
 
-[![Latest release](https://img.shields.io/github/v/release/joleys/niko-home-control-II?label=release)](https://github.com/joleys/niko-home-control-II/releases/latest)
-[![Active installs](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=active%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.nhc2.total)](https://analytics.home-assistant.io/custom_integrations.json)
+[![Latest release](https://img.shields.io/github/v/release/joleys/niko-home-control-II?label=Release)](https://github.com/joleys/niko-home-control-II/releases/latest)
+[![Active installs](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=Active%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.nhc2.total)](https://analytics.home-assistant.io/custom_integrations.json)
 [![Sponsor joleys](https://img.shields.io/badge/Sponsor-joleys-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/joleys)
 [![Sponsor tijsverkoyen](https://img.shields.io/badge/Sponsor-tijsverkoyen-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/tijsverkoyen)
 
