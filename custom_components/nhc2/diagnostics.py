@@ -13,7 +13,7 @@ from homeassistant.const import CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
-from .const import DEFAULT_USERNAME, DOMAIN
+from .const import CONF_VIDEO_DOOR_STATION_PASSWORD, DEFAULT_USERNAME, DOMAIN
 from .data import Nhc2ConfigEntry
 from .hobbytoken import HobbyToken
 from .nhccoco.coco import CoCo
@@ -106,7 +106,7 @@ def _entry(entry: Nhc2ConfigEntry) -> dict[str, Any]:
         'profile': 'hobby' if entry.data[CONF_USERNAME] == DEFAULT_USERNAME else 'touch',
         'port': entry.data.get(CONF_PORT),
         'token_expires': token.get_expiration_date().isoformat() if token.is_a_token() else None,
-        'options': dict(entry.options),
+        'options': {key: value for key, value in entry.options.items() if key != CONF_VIDEO_DOOR_STATION_PASSWORD},
     }
 
 

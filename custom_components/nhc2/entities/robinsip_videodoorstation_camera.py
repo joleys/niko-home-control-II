@@ -16,7 +16,7 @@ class Nhc2RobinsipVideodoorstationCameraEntity(NHCBaseEntity, MjpegCamera):
     _attr_has_entity_name = True
     _attr_name = None
 
-    def __init__(self, device_instance: CocoRobinsipVideodoorstation, hub, gateway):
+    def __init__(self, device_instance: CocoRobinsipVideodoorstation, hub, gateway, password: str):
         """Initialize a camera sensor."""
         super().__init__(device_instance, hub, gateway)
 
@@ -25,7 +25,6 @@ class Nhc2RobinsipVideodoorstationCameraEntity(NHCBaseEntity, MjpegCamera):
         self._attr_is_streaming = True
 
         self._username = 'admin'
-        self._password = '123qwe'
         self._mjpeg_url = f'http://{self._device.ip_address_readable}/pbhelper/stream.mjpeg'
         self._still_image_url = f'http://{self._device.ip_address_readable}/camera/frame.jpeg'
 
@@ -35,7 +34,7 @@ class Nhc2RobinsipVideodoorstationCameraEntity(NHCBaseEntity, MjpegCamera):
             still_image_url=self._still_image_url,
             authentication=HTTP_BASIC_AUTHENTICATION,
             username=self._username,
-            password=self._password,
+            password=password,
         )
 
     async def async_camera_image(self, width: int | None = None, height: int | None = None) -> bytes | None:

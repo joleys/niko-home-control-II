@@ -255,6 +255,28 @@ def test_options_show_the_current_values_and_keep_the_import_settings():
     }
 
 
+def test_the_video_door_station_password_is_separate_from_the_hobby_token():
+    entry = SimpleNamespace(data=dict(CREDENTIALS), options={})
+    flow = config_flow.Nhc2FlowHandler.async_get_options_flow(entry)
+    flow.hass, flow.flow_id, flow.handler = MagicMock(), 'flow', 'nhc2'
+
+    schema = asyncio.run(flow.async_step_init())['data_schema']
+    assert schema.schema['video_door_station_password'].config['type'] == 'password'
+    result = asyncio.run(flow.async_step_init(schema({'video_door_station_password': 'front-door'})))
+    assert result['data']['video_door_station_password'] == 'front-door'
+    assert entry.data['password'] == TOKEN
+
+    entry.options = result['data']
+    schema = asyncio.run(flow.async_step_init())['data_schema']
+    assert 'video_door_station_password' not in schema({})
+    for changes in ({'enable_statistics': True}, {'video_door_station_password': ''}):
+        result = asyncio.run(flow.async_step_init(schema(changes)))
+        assert result['data']['video_door_station_password'] == 'front-door'
+
+    result = asyncio.run(flow.async_step_init(schema({'video_door_station_password': '123qwe'})))
+    assert 'video_door_station_password' not in result['data']
+
+
 # --- the texts -------------------------------------------------------------------
 
 @pytest.mark.parametrize('path', ['strings.json', 'translations/en.json', 'translations/nl.json'])
