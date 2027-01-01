@@ -82,6 +82,9 @@ Configure.
   unavailable. The tariff counters (tariff 1 is the low tariff, tariff 2 the normal tariff) only update when they
   change, so they can read unknown for a while after a restart. The meter only reports consumption per phase: a phase
   that feeds energy back shows 0 W; the injection is only available as a total (Electrical Power Production).
+* **Video door station password** applies to live video and still images from all video door stations on this
+  controller. Leave it blank to keep the current password or enter `123qwe` to use the factory password again.
+  This setting is separate from the Hobby API token.
 
 Changing an option reloads the integration.
 
@@ -555,7 +558,8 @@ The energy manager of the controller, which steers devices. Without devices to s
 
 ### NHC Outdoor Video Door Station
 
-This is exposed as a camera.
+This is exposed as a camera. If you changed the password in the Niko programming software, enter it in the
+[integration options](#options).
 
 __Remark:__ Note that this will only work if your camera is not directly connected to the controller. The controller
 uses its own DHCP server and there is nothing in place to connect to the streams. In older versions of the controller
@@ -582,7 +586,8 @@ shell_command:
   doorphone_unmute: curl -u admin:123qwe http://192.168.X.X/api/v1/mute_set?mute=off
 ```
 
-__Remark:__ Replace the IP address with the IP address of your doorstation. Note that this will only work if your camera
+__Remark:__ Replace the IP address with the IP address of your doorstation, and edit the password (`123qwe`) in the
+examples to match your installation if you changed it in the Niko programming software. Note that this will only work if your camera
 is not directly connected to the controller.
 
 More information can be found in the API documention and manual of the RobinsIP doorstation:
@@ -889,8 +894,8 @@ and click Download diagnostics. For a problem with one device, use Download diag
 If you want to report a problem with how a device behaves, let it happen first and download the diagnostics right after.
 
 The file is meant to be shared: names of devices and locations are shortened ("Slaapkamer Emma" becomes "Sla*****"),
-UUIDs are replaced by labels like `device-12`, and your token and any MAC and IP addresses are left out. It does show
-which devices you have and what they did recently. Have a look at the file before you share it.
+UUIDs are replaced by labels like `device-12`, and your token, video door station password and any MAC and IP addresses
+are left out. It does show which devices you have and what they did recently. Have a look at the file before you share it.
 
 Home Assistant only offers the download when the integration is loaded. If the setup fails, include the
 [logs](#found-a-bug) instead.

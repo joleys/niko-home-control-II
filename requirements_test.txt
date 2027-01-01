@@ -5,3 +5,6 @@ homeassistant>=2026.2
 freezegun
 paho-mqtt>=1.6.1
 pyjwt
+# Imported by Home Assistant's MJPEG camera platform.
+numpy
+PyTurboJPEG
