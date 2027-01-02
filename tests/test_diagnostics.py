@@ -71,7 +71,7 @@ def gateway(client):
 def entry(gateway):
     return SimpleNamespace(
         data={'host': '192.168.1.50', 'username': 'hobby', 'password': TOKEN, 'port': 8884},
-        options={'enable_streaming': True},
+        options={'enable_streaming': True, 'video_door_station_password': 'front-door'},
         runtime_data=SimpleNamespace(gateway=gateway),
     )
 
@@ -120,7 +120,7 @@ def test_no_personal_data_in_the_download(client, entry):
     text = json.dumps(download(entry))
 
     for secret in ('Emma', 'Bureaulamp', 'Zonnepanelen', 'Slaapkamer', '00:11:22', '3232235777', '192.168.1.50',
-                   'nhc2.local', TOKEN, LIGHT, UNKNOWN, PANEL, BROKEN, CLAMP, LOCATION):
+                   'nhc2.local', 'front-door', TOKEN, LIGHT, UNKNOWN, PANEL, BROKEN, CLAMP, LOCATION):
         assert secret.lower() not in text.lower()
     assert 'Bur*****' in text
     assert 'Sla*****' in text
@@ -253,6 +253,7 @@ def test_download_of_one_device(client, entry):
 
     result = download(entry, CLAMP)
 
+    assert result['entry']['options'] == {'enable_streaming': True}
     # The same label as in the full download
     assert [d['device'] for d in result['devices']] == ['device-5']
     assert [e['message']['Params'] for e in result['recent_events']] == [

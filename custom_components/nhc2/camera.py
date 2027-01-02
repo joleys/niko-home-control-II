@@ -4,6 +4,7 @@ import logging
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_VIDEO_DOOR_STATION_PASSWORD, DEFAULT_VIDEO_DOOR_STATION_PASSWORD
 from .entities.robinsip_videodoorstation_camera import Nhc2RobinsipVideodoorstationCameraEntity
 from .nhccoco.devices.robinsip_videodoorstation import CocoRobinsipVideodoorstation
 
@@ -30,8 +31,9 @@ async def async_setup_entry(
     device_instances = gateway.get_device_instances(CocoRobinsipVideodoorstation)
     _LOGGER.info('→ Found %s Robinsip Videodoorstations (undocumented)', len(device_instances))
     if len(device_instances) > 0:
+        password = config_entry.options.get(CONF_VIDEO_DOOR_STATION_PASSWORD) or DEFAULT_VIDEO_DOOR_STATION_PASSWORD
         entities = []
         for device_instance in device_instances:
-            entities.append(Nhc2RobinsipVideodoorstationCameraEntity(device_instance, hub, gateway))
+            entities.append(Nhc2RobinsipVideodoorstationCameraEntity(device_instance, hub, gateway, password))
 
         async_add_entities(entities)
