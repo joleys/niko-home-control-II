@@ -1,5 +1,10 @@
 # Niko Home Control II Home Assistant Integration
 
+[![Latest release](https://img.shields.io/github/v/release/joleys/niko-home-control-II?label=Release)](https://github.com/joleys/niko-home-control-II/releases/latest)
+[![Active installs](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=Active%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.nhc2.total)](https://analytics.home-assistant.io/custom_integrations.json)
+[![Sponsor joleys](https://img.shields.io/badge/Sponsor-joleys-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/joleys)
+[![Sponsor tijsverkoyen](https://img.shields.io/badge/Sponsor-tijsverkoyen-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/tijsverkoyen)
+
 License: [MIT](LICENSE)
 
 This custom component will allow you to integrate you Niko Connected Controller II in Home Assistant.
@@ -47,11 +52,19 @@ Make sure you select the correct one. Ours has the following description:
 
 > Home Assistant Custom integration for Niko Home Control II
 
+<!-- ha-marketplace:exclude-start -->
+[![Open this integration in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=joleys&repository=niko-home-control-II&category=integration)
+<!-- ha-marketplace:exclude-end -->
+
 Once this is done you can install the integration in Home Assistant:
 
 1. Go to Settings → Devices & Services Integrations
 2. Add an integration, search for Niko Home Control II, and click on it
 3. Follow the wizard
+
+Or start the setup directly with this button:
+
+[![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nhc2)
 
 ## Options
 
@@ -995,3 +1008,8 @@ available documentation from Niko. If you own one of these devices, please help 
 through an issue, what is working or not.
 
 If you see missing features, feel free to create pull requests. Add missing devices, ...
+
+## Support this project
+
+We spend a lot of time on this integration. If it is useful to you, you can support us by sponsoring
+[@joleys](https://github.com/sponsors/joleys) or [@tijsverkoyen](https://github.com/sponsors/tijsverkoyen) on GitHub.
